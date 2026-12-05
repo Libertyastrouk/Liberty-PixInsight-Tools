@@ -81,8 +81,11 @@ void LibertyLaunchpadModule::GetReleaseDate( int& year, int& month, int& day ) c
    day   = MODULE_RELEASE_DAY;
 }
 
+void LaunchpadTrace( const char* );
+
 void LibertyLaunchpadModule::OnLoad()
 {
+   LaunchpadTrace( "OnLoad" );
    // Opens the box shortly after PixInsight has started, if the user wants it.
    if ( TheLaunchpadInterface != nullptr )
       TheLaunchpadInterface->ScheduleStartupOpen();
@@ -92,6 +95,7 @@ void LibertyLaunchpadModule::OnLoad()
 
 PCL_MODULE_EXPORT int InstallPixInsightModule( int mode )
 {
+   pcl::LaunchpadTrace( "Install begin" );
    new pcl::LibertyLaunchpadModule;
 
    if ( mode == pcl::InstallMode::FullInstall )
@@ -99,6 +103,7 @@ PCL_MODULE_EXPORT int InstallPixInsightModule( int mode )
       new pcl::LaunchpadProcess;
       new pcl::LaunchpadInterface;
    }
+   pcl::LaunchpadTrace( "Install end" );
 
    return 0;
 }

@@ -14,6 +14,7 @@
 #include <pcl/Process.h>
 #include <pcl/Settings.h>
 
+#include <cstdio>
 #include <cstdlib>
 
 namespace pcl
@@ -39,6 +40,25 @@ static String HeaderStyle()
    return "QPushButton { text-align: left; border: none; border-bottom: 1px solid rgba(47,125,255,0.55);"
           " padding: 2px 2px 3px 2px; font-weight: bold; color: #2f7dff; background: transparent; }"
           "QPushButton:hover { color: #6ea2ff; }";
+}
+
+void LaunchpadTrace( const char* s )
+{
+   static const char* path = ::getenv( "LIBERTY_LAUNCHPAD_TEST" );
+   if ( path != nullptr && path[0] != 0 && *path != '1' )
+   {
+      FILE* f = ::fopen( path, "a" );
+      if ( f != nullptr )
+      {
+         ::fprintf( f, "%s%c", s, 10 );
+         ::fclose( f );
+      }
+   }
+}
+
+static void Trace( const String& s )
+{
+   LaunchpadTrace( s.ToUTF8().c_str() );
 }
 
 // ----------------------------------------------------------------------------
@@ -84,12 +104,23 @@ void LaunchpadInterface::ResetInstance()
 
 bool LaunchpadInterface::Launch( const MetaProcess& P, const ProcessImplementation*, bool& dynamic, unsigned& /*flags*/ )
 {
+   Trace( "Launch begin" );
    if ( m_gui == nullptr )
    {
-      m_gui = new GUIData( *this );
-      SetWindowTitle( "Liberty Launchpad" );
-      ReadPanelFile();
-      BuildBody();
+      try
+      {
+         m_gui = new GUIData( *this );
+         Trace( "Launch: GUI made" );
+         SetWindowTitle( "Liberty Launchpad" );
+         ReadPanelFile();
+         Trace( "Launch: file read" );
+         BuildBody();
+         Trace( "Launch: body built" );
+      }
+      catch ( ... )
+      {
+         Trace( "Launch: error caught" );
+      }
    }
    dynamic = false;
    return &P == TheLaunchpadProcess;
@@ -152,17 +183,26 @@ void LaunchpadInterface::LoadSettings()
 
 void LaunchpadInterface::ScheduleStartupOpen()
 {
-   LoadSettings();
-   if ( !m_openAtStart )
-      return;
-   if ( m_startupTimer == nullptr )
+   Trace( "ScheduleStartupOpen begin" );
+   try
    {
-      m_startupTimer = new Timer;
-      m_startupTimer->SetSingleShot();
-      m_startupTimer->SetInterval( 2.5 );
-      m_startupTimer->OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_StartupTimer, *this );
+      LoadSettings();
+      if ( !m_openAtStart )
+         return;
+      if ( m_startupTimer == nullptr )
+      {
+         m_startupTimer = new Timer;
+         m_startupTimer->SetSingleShot();
+         m_startupTimer->SetInterval( 2.5 );
+         m_startupTimer->OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_StartupTimer, *this );
+      }
+      m_startupTimer->Start();
    }
-   m_startupTimer->Start();
+   catch ( ... )
+   {
+      Trace( "ScheduleStartupOpen: error caught" );
+   }
+   Trace( "ScheduleStartupOpen end" );
 }
 
 void LaunchpadInterface::LaunchStandalone()
@@ -172,11 +212,20 @@ void LaunchpadInterface::LaunchStandalone()
 
 void LaunchpadInterface::e_StartupTimer( Timer& )
 {
+   Trace( "e_StartupTimer begin" );
    try
    {
-      LaunchStandalone();
+      try
+      {
+         LaunchStandalone();
+      }
+      ERROR_HANDLER
    }
-   ERROR_HANDLER
+   catch ( ... )
+   {
+      Trace( "e_StartupTimer: error caught" );
+   }
+   Trace( "e_StartupTimer end" );
 }
 
 // ----------------------------------------------------------------------------
@@ -258,29 +307,24 @@ bool LaunchpadInterface::ReadPanelFile()
 
 static Bitmap ToolIcon( bool isProcess, const String& id, const String& iconPath, int size )
 {
-   if ( isProcess )
+   // The icon file comes from the panel file (the Manager finds it). Asking
+   // PixInsight for a process icon from here brought PixInsight down, so we
+   // read the picture file ourselves.
+   String path = iconPath;
+   if ( path.IsEmpty() || !File::Exists( path ) )
+      path = PixInsightSettings::GlobalString( "Application/RscDirectory" )
+               + ( isProcess ? "/icons/core/default-process-icon.svg" : "/icons/core/default-script-icon.svg" );
+   Trace( "icon " + path );
+   if ( !File::Exists( path ) )
+      return Bitmap();
+   try
    {
-      try
-      {
-         Bitmap b = pcl::Process( IsoString( id ) ).Icon();
-         if ( !b.IsEmpty() )
-            return b.ScaledToSize( size, size );
-      }
-      catch ( ... )
-      {
-      }
+      if ( path.EndsWithIC( ".svg" ) )
+         return Bitmap::FromSVGFile( path, size, size );
+      return Bitmap( path ).ScaledToSize( size, size );
    }
-   if ( !iconPath.IsEmpty() && File::Exists( iconPath ) )
+   catch ( ... )
    {
-      try
-      {
-         if ( iconPath.EndsWithIC( ".svg" ) )
-            return Bitmap::FromSVGFile( iconPath, size, size );
-         return Bitmap( iconPath ).ScaledToSize( size, size );
-      }
-      catch ( ... )
-      {
-      }
    }
    return Bitmap();
 }
@@ -299,6 +343,7 @@ void LaunchpadInterface::BuildBody()
       m_body.reset();
    }
 
+   Trace( "BuildBody: old body gone" );
    m_body = std::make_unique<Body>();
    Body& B = *m_body;
    B.control.SetParent( *this );
@@ -366,6 +411,7 @@ void LaunchpadInterface::BuildBody()
       B.sizer.Add( *box );
    }
 
+   Trace( "BuildBody: tiles made" );
    B.control.SetSizer( B.sizer );
    m_gui->Global_Sizer.Insert( 2, B.control );
 
@@ -375,6 +421,7 @@ void LaunchpadInterface::BuildBody()
             : "Welcome! Click the gear to choose your tools and groups." );
    m_gui->Empty_Label.SetVisible( count == 0 );
 
+   Trace( "BuildBody: inserted" );
    UpdateHeaders();
 
    ApplyFilter();
@@ -495,102 +542,156 @@ void LaunchpadInterface::LaunchTool( const Tool& tool )
 
 void LaunchpadInterface::e_TileClick( Button& sender, bool )
 {
-   if ( !m_body )
-      return;
-   for ( const Tile& t : m_body->tiles )
-      if ( t.button == &sender )
-      {
-         Tool tool = t.tool;
-         m_busy = true; // no rebuilding while this button's click is running
-         LaunchTool( tool );
-         m_busy = false;
+   Trace( "e_TileClick begin" );
+   try
+   {
+      if ( !m_body )
          return;
-      }
+      for ( const Tile& t : m_body->tiles )
+         if ( t.button == &sender )
+         {
+            Tool tool = t.tool;
+            m_busy = true; // no rebuilding while this button's click is running
+            LaunchTool( tool );
+            m_busy = false;
+            return;
+         }
+   }
+   catch ( ... )
+   {
+      Trace( "e_TileClick: error caught" );
+   }
+   Trace( "e_TileClick end" );
 }
 
 void LaunchpadInterface::e_HeaderClick( Button& sender, bool )
 {
-   if ( !m_body )
-      return;
-   for ( size_t gi = 0; gi < m_body->headers.size(); ++gi )
-      if ( m_body->headers[gi] == &sender )
-      {
-         String name = m_body->groupNames[gi];
-         SetCollapsed( name, !IsCollapsed( name ) );
-         SaveSettings();
-         UpdateHeaders();
-         ApplyFilter();
-         AdjustToContents();
+   Trace( "e_HeaderClick begin" );
+   try
+   {
+      if ( !m_body )
          return;
-      }
+      for ( size_t gi = 0; gi < m_body->headers.size(); ++gi )
+         if ( m_body->headers[gi] == &sender )
+         {
+            String name = m_body->groupNames[gi];
+            SetCollapsed( name, !IsCollapsed( name ) );
+            SaveSettings();
+            UpdateHeaders();
+            ApplyFilter();
+            AdjustToContents();
+            return;
+         }
+   }
+   catch ( ... )
+   {
+      Trace( "e_HeaderClick: error caught" );
+   }
+   Trace( "e_HeaderClick end" );
 }
 
 void LaunchpadInterface::e_ToolClick( Button& sender, bool )
 {
-   if ( m_gui == nullptr )
-      return;
-   if ( sender == m_gui->Manager_ToolButton )
+   Trace( "e_ToolClick begin" );
+   try
    {
-      String path = ManagerScriptPath();
-      if ( !File::Exists( path ) )
-      {
-         MessageBox( "The Launchpad Manager script was not found. Install Liberty Launchpad from "
-                     "Resources > Updates (see the GitHub page Liberty-PixInsight-Tools).",
-                     "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+      if ( m_gui == nullptr )
          return;
-      }
-      m_busy = true;
-      try
+      if ( sender == m_gui->Manager_ToolButton )
       {
-         Console().ExecuteScript( path );
+         String path = ManagerScriptPath();
+         if ( !File::Exists( path ) )
+         {
+            MessageBox( "The Launchpad Manager script was not found. Install Liberty Launchpad from "
+                        "Resources > Updates (see the GitHub page Liberty-PixInsight-Tools).",
+                        "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+            return;
+         }
+         m_busy = true;
+         try
+         {
+            Console().ExecuteScript( path );
+         }
+         catch ( ... )
+         {
+         }
+         m_busy = false;
+         ReadPanelFile();
+         BuildBody();
       }
-      catch ( ... )
+      else if ( sender == m_gui->Refresh_ToolButton )
       {
+         ReadPanelFile();
+         BuildBody();
       }
-      m_busy = false;
-      ReadPanelFile();
-      BuildBody();
    }
-   else if ( sender == m_gui->Refresh_ToolButton )
+   catch ( ... )
    {
-      ReadPanelFile();
-      BuildBody();
+      Trace( "e_ToolClick: error caught" );
    }
+   Trace( "e_ToolClick end" );
 }
 
 void LaunchpadInterface::e_FindUpdated( Edit&, const String& )
 {
-   ApplyFilter();
+   Trace( "e_FindUpdated begin" );
+   try
+   {
+      ApplyFilter();
+   }
+   catch ( ... )
+   {
+      Trace( "e_FindUpdated: error caught" );
+   }
+   Trace( "e_FindUpdated end" );
 }
 
 void LaunchpadInterface::e_OpenAtStartClick( Button& sender, bool checked )
 {
-   m_openAtStart = checked;
-   SaveSettings();
+   Trace( "e_OpenAtStartClick begin" );
+   try
+   {
+      m_openAtStart = checked;
+      SaveSettings();
+   }
+   catch ( ... )
+   {
+      Trace( "e_OpenAtStartClick: error caught" );
+   }
+   Trace( "e_OpenAtStartClick end" );
 }
 
 void LaunchpadInterface::e_WatchTimer( Timer& )
 {
-   if ( m_busy )
-      return;
-   String path = PanelFilePath();
-   bool exists = File::Exists( path );
-   if ( !exists && !m_haveFileTime )
-      return;
-   if ( exists && m_haveFileTime )
+   Trace( "e_WatchTimer begin" );
+   try
    {
-      try
-      {
-         if ( FileInfo( path ).LastModified() == m_fileTime )
-            return;
-      }
-      catch ( ... )
-      {
+      if ( m_busy )
          return;
+      String path = PanelFilePath();
+      bool exists = File::Exists( path );
+      if ( !exists && !m_haveFileTime )
+         return;
+      if ( exists && m_haveFileTime )
+      {
+         try
+         {
+            if ( FileInfo( path ).LastModified() == m_fileTime )
+               return;
+         }
+         catch ( ... )
+         {
+            return;
+         }
       }
+      ReadPanelFile();
+      BuildBody();
    }
-   ReadPanelFile();
-   BuildBody();
+   catch ( ... )
+   {
+      Trace( "e_WatchTimer: error caught" );
+   }
+   Trace( "e_WatchTimer end" );
 }
 
 // ----------------------------------------------------------------------------
