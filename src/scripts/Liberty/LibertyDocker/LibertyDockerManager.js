@@ -158,8 +158,8 @@ class ManagerDialog extends Dialog
    this.iconsCheck.text = "Put my processes as icons down the side of the workspace";
    this.iconsCheck.checked = this.cfg.icons.enabled;
    this.iconsCheck.toolTip = "One icon per process, group by group. Double-click an icon to open that process. " +
-                             "Scripts are not put on the workspace: open them from the Liberty Docker window, " +
-                             "where one click starts them. Saving adds icons for new processes; to take an icon " +
+                             "Scripts are not put on the workspace: open them from the Liberty Docker box " +
+                             "(Process > Liberty > LibertyDocker). Saving adds icons for new processes; to take an icon " +
                              "away, right-click it and choose Delete.";
 
    this.xEdit = new SpinBox( this );

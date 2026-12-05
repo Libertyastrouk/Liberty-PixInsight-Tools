@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.2.0";
+LL.VERSION = "1.2.1";
 LL.TITLE = "Liberty Docker";
 
 // Processes that are not useful on a docker.
@@ -484,7 +484,7 @@ LL.writeIconFiles = function ( cfg )
    {
       let group = cfg.groups[g];
       // Only processes go on the workspace: a double-click opens them. Scripts
-      // stay in the Docker window, where one click starts them.
+      // open from the Liberty Docker box.
       let processes = group.tools.filter( function ( tool ) { return tool.kind == "process" && LL.toolAvailable( tool ); } );
       if ( processes.length == 0 )
          continue;

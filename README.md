@@ -9,7 +9,6 @@ Free and open-source tools for [PixInsight](https://pixinsight.com/).
 Put the PixInsight processes and scripts you use most into your own groups, and open them with one click.
 
 * **Docker Manager** (Script > Liberty > Docker Manager) lists every process and script in your PixInsight, with search. Tick the tools you want, then sort them into groups such as Main, Stretching or Noise, in any order. There is no limit on how many you add.
-* **Liberty Docker** (Script > Liberty > Liberty Docker) opens a tidy window with your groups, each tool shown as a tile with its own icon. Click a tile to open that process or run that script.
 * **Workspace icons (optional, off by default):** the Manager can also place your processes as icons down the side of the workspace, group by group. Double-click an icon to open that process.
 * **Desktop shortcut (Windows):** "Make desktop shortcut" creates a shortcut that starts PixInsight with your process icons already in place.
 
