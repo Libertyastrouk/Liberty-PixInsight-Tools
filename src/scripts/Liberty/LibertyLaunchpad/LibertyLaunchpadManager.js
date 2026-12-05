@@ -4,6 +4,7 @@
 // ----------------------------------------------------------------------------
 
 #feature-id    LibertyLaunchpadManager : Liberty > Launchpad Manager
+#feature-icon  LibertyLaunchpad.svg
 #feature-info  Choose which processes and scripts go on your Liberty Launchpad, \
                sort them into groups, and place them as icons down the side of \
                the workspace.
@@ -154,11 +155,12 @@ class ManagerDialog extends Dialog
 
    // ---- icon options
    this.iconsCheck = new CheckBox( this );
-   this.iconsCheck.text = "Put the tools as icons down the side of the workspace";
+   this.iconsCheck.text = "Put my processes as icons down the side of the workspace";
    this.iconsCheck.checked = this.cfg.icons.enabled;
-   this.iconsCheck.toolTip = "Each group gets a heading icon (double-click it to open the Launchpad), " +
-                             "then one icon per tool. Double-click an icon to open that tool. " +
-                             "Saving adds icons for new tools; to take an icon away, click it and press Delete.";
+   this.iconsCheck.toolTip = "One icon per process, group by group. Double-click an icon to open that process. " +
+                             "Scripts are not put on the workspace: open them from the Liberty Launchpad window, " +
+                             "where one click starts them. Saving adds icons for new processes; to take an icon " +
+                             "away, right-click it and choose Delete.";
 
    this.xEdit = new SpinBox( this );
    this.xEdit.setRange( 0, 8000 );
@@ -274,6 +276,9 @@ class ManagerDialog extends Dialog
          {
             let node = new TreeBoxNode( parent );
             node.setText( 0, tools[i].name );
+            let bmp = LL.bitmapFor( tools[i], 16 );
+            if ( bmp )
+               node.setIcon( 0, bmp );
             node.setToolTip( 0, tools[i].kind == "process" ? "Process" : "Script: " + tools[i].id );
             node.tool = tools[i];
          }
@@ -296,6 +301,9 @@ class ManagerDialog extends Dialog
             let tool = group.tools[t];
             let node = new TreeBoxNode( gnode );
             node.setText( 0, tool.name + ( LL.toolAvailable( tool ) ? "" : "   (not installed)" ) );
+            let bmp = LL.bitmapFor( tool, 16 );
+            if ( bmp )
+               node.setIcon( 0, bmp );
             node.groupIndex = g;
             node.toolIndex = t;
             if ( g === selectGroup && t === selectTool )

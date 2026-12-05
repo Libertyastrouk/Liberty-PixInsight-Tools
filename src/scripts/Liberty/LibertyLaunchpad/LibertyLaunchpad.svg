@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16306e"/>
+      <stop offset="1" stop-color="#060e28"/>
+    </linearGradient>
+    <radialGradient id="star" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.25" stop-color="#ff8278"/>
+      <stop offset="0.6" stop-color="#eb2837"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="url(#bg)" stroke="#4696ff" stroke-width="2"/>
+  <rect x="11" y="34" width="10" height="10" rx="2" fill="#2f7dff"/>
+  <rect x="27" y="34" width="10" height="10" rx="2" fill="#2f7dff"/>
+  <rect x="43" y="34" width="10" height="10" rx="2" fill="#2f7dff"/>
+  <rect x="11" y="48" width="10" height="7" rx="2" fill="#2f7dff" opacity="0.6"/>
+  <rect x="27" y="48" width="10" height="7" rx="2" fill="#2f7dff" opacity="0.6"/>
+  <polygon points="32,5 35,15 45,15 37,21 40,31 32,25 24,31 27,21 19,15 29,15" fill="url(#star)" stroke="#ffe1e1" stroke-width="1"/>
+</svg>

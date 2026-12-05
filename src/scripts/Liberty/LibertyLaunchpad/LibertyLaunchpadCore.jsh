@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.0.1";
+LL.VERSION = "1.0.2";
 LL.TITLE = "Liberty Launchpad";
 
 // Processes that are not useful on a launchpad.
@@ -221,6 +221,104 @@ LL.toolAvailable = function ( t )
    }
 };
 
+// ---------------------------------------------------------------- icons ----
+
+LL._processIconIndex = null;
+LL._bitmapCache = {};
+
+LL.rscDir = function ()
+{
+   try { return CoreApplication.rscDirPath; } catch ( e ) {}
+   return File.extractDrive( CoreApplication.filePath ) +
+          File.extractDirectory( File.extractDirectory( CoreApplication.filePath ) ) + "/rsc";
+};
+
+LL.processIconIndex = function ()
+{
+   if ( LL._processIconIndex )
+      return LL._processIconIndex;
+   let index = { byName: {}, byFolder: {} };
+   let files = [];
+   try { files = File.searchDirectory( LL.rscDir() + "/icons/module/*.svg", true ); } catch ( e ) {}
+   for ( let i = 0; i < files.length; ++i )
+   {
+      let f = files[i];
+      let name = File.extractName( f );
+      if ( !index.byName[name] )
+         index.byName[name] = f;
+      let folder = File.extractName( File.extractDirectory( f ) );
+      if ( !index.byFolder[folder] )
+         index.byFolder[folder] = [];
+      index.byFolder[folder].push( f );
+   }
+   LL._processIconIndex = index;
+   return index;
+};
+
+// Path of the picture PixInsight uses for a tool, or a standard one.
+LL.iconPathFor = function ( t )
+{
+   let rsc = LL.rscDir();
+   if ( t.kind == "process" )
+   {
+      let index = LL.processIconIndex();
+      if ( index.byName[t.id] )
+         return index.byName[t.id];
+      // e.g. GeneralizedHyperbolicStretch/GHS.svg
+      let caps = t.id.replace( /[^A-Z]/g, "" );
+      let inFolder = index.byFolder[t.id] || [];
+      for ( let i = 0; i < inFolder.length; ++i )
+         if ( File.extractName( inFolder[i] ) == caps )
+            return inFolder[i];
+      if ( caps.length > 1 && index.byName[caps] )
+         return index.byName[caps];
+      return rsc + "/icons/core/default-process-icon.svg";
+   }
+   try
+   {
+      let text = File.readTextFile( t.id ).substring( 0, 20000 );
+      let m = /^[ \t]*#feature-icon[ \t]+(.+?)[ \t]*$/m.exec( text );
+      if ( m )
+      {
+         let p = m[1].trim();
+         if ( p.indexOf( "@script_icons_dir" ) == 0 )
+         {
+            let idm = /^[ \t]*#feature-id[ \t]+([^:\n]+?)[ \t]*:/m.exec( text );
+            let sid = idm ? idm[1].trim() : File.extractName( t.id );
+            p = rsc + "/icons/script/" + sid + p.substring( "@script_icons_dir".length );
+         }
+         else if ( !( p.indexOf( "/" ) == 0 || /^[A-Za-z]:/.test( p ) ) )
+            p = File.extractDrive( t.id ) + File.extractDirectory( t.id ) + "/" + p;
+         if ( File.exists( p ) )
+            return p;
+      }
+   }
+   catch ( e ) {}
+   return rsc + "/icons/core/default-script-icon.svg";
+};
+
+LL.bitmapFor = function ( t, size )
+{
+   let path = LL.iconPathFor( t );
+   let key = path + "@" + size;
+   if ( LL._bitmapCache[key] )
+      return LL._bitmapCache[key];
+   let bmp = null;
+   try
+   {
+      if ( /\.svg$/i.test( path ) )
+         bmp = Bitmap.fromSVGData( File.readFile( path ), size, size );
+      else
+         bmp = ( new Bitmap( path ) ).scaledTo( size );
+   }
+   catch ( e )
+   {
+      bmp = null;
+   }
+   LL._bitmapCache[key] = bmp;
+   return bmp;
+};
+
 // ------------------------------------------------------------ launching ----
 
 LL.exePath = function ()
@@ -296,7 +394,6 @@ LL.writeIconFiles = function ( cfg )
       cfg.iconMap = {};
    let newMap = {};
 
-   let launcherPath = LL.scriptDir() + "/LibertyLaunchpad.js";
    let ic = cfg.icons;
    let all = [], add = [], ids = [];
    let x = ic.x, y = ic.y, inColumn = 0, n = 0;
@@ -327,22 +424,17 @@ LL.writeIconFiles = function ( cfg )
    for ( let g = 0; g < cfg.groups.length; ++g )
    {
       let group = cfg.groups[g];
-      if ( g > 0 && inColumn > 0 )
+      // Only processes go on the workspace: a double-click opens them. Scripts
+      // stay in the Launchpad window, where one click starts them.
+      let processes = group.tools.filter( function ( tool ) { return tool.kind == "process" && LL.toolAvailable( tool ); } );
+      if ( processes.length == 0 )
+         continue;
+      if ( inColumn > 0 )
          y += ic.groupGap;
-      // Group heading: double-click it to open the Launchpad window.
-      place( "group:" + group.name, group.name,
-             '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( launcherPath ) + '"/><parameter id="md5sum" value=""/></instance>' );
-      for ( let t = 0; t < group.tools.length; ++t )
+      for ( let t = 0; t < processes.length; ++t )
       {
-         let tool = group.tools[t];
-         if ( !LL.toolAvailable( tool ) )
-            continue;
-         let key = group.name + "/" + LL.toolKey( tool );
-         if ( tool.kind == "process" )
-            place( key, tool.name, '   <instance class="' + tool.id + '" id="%ID%"/>' );
-         else
-            place( key, tool.name,
-                   '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( tool.id ) + '"/><parameter id="md5sum" value=""/></instance>' );
+         let tool = processes[t];
+         place( group.name + "/" + LL.toolKey( tool ), tool.name, '   <instance class="' + tool.id + '" id="%ID%"/>' );
       }
    }
    function xpsm( items )

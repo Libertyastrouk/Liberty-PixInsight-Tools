@@ -32,7 +32,7 @@ def build_package():
             info.mtime = 0
             tar.addfile(info)
         for f in sorted(SRC.iterdir()):
-            if f.suffix not in ('.js', '.jsh', '.xsgn'):
+            if f.suffix not in ('.js', '.jsh', '.xsgn', '.svg'):
                 continue
             data = f.read_bytes()
             info = tarfile.TarInfo('src/scripts/Liberty/LibertyLaunchpad/' + f.name)

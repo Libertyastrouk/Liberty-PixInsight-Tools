@@ -4,15 +4,22 @@
 // ----------------------------------------------------------------------------
 
 #feature-id    LibertyLaunchpad : Liberty > Liberty Launchpad
+#feature-icon  LibertyLaunchpad.svg
 #feature-info  Opens your chosen PixInsight processes and scripts, sorted into \
                your own groups. Use Launchpad Manager to choose them.
 
 #engine v8
 
-
 #include "LibertyLaunchpadCore.jsh"
 
 "use strict";
+
+const LL_BLUE = "#2f7dff";
+const LL_TILE_CSS =
+   "QPushButton { text-align: left; padding: 4px 10px 4px 6px; border: 1px solid rgba(47,125,255,0.45);" +
+   " border-radius: 7px; background: rgba(47,125,255,0.07); }" +
+   "QPushButton:hover { background: rgba(47,125,255,0.28); border: 1px solid " + LL_BLUE + "; }" +
+   "QPushButton:pressed { background: rgba(47,125,255,0.45); }";
 
 class LaunchpadDialog extends Dialog
 {
@@ -25,56 +32,91 @@ class LaunchpadDialog extends Dialog
    this.openManager = false;
    this.windowTitle = LL.TITLE;
 
+   const PER_ROW = Math.max( 1, Math.min( 6, cfg.tilesPerRow || 3 ) );
+   const ICON = 24;
+
+   // ---- top bar
+   let title = new Label( this );
+   title.useRichText = true;
+   title.text = "<span style='font-size:13pt; font-weight:bold; color:" + LL_BLUE + "'>LIBERTY</span>" +
+                "<span style='font-size:13pt; font-weight:bold; color:#e8283a'> &#9733;</span>" +
+                "<span style='font-size:13pt;'> Launchpad</span>";
+
    this.search = new Edit( this );
    this.search.toolTip = "Type to find a tool";
+   this.search.setScaledMinWidth( 180 );
    this.search.onTextUpdated = function () { self.filterButtons( this.text ); };
-
    let searchLabel = new Label( this );
    searchLabel.text = "Find:";
    searchLabel.textAlignment = TextAlignment.Right | TextAlignment.VertCenter;
 
    let top = new HorizontalSizer;
    top.spacing = 6;
+   top.add( title );
+   top.addStretch();
    top.add( searchLabel );
-   top.add( this.search, 100 );
+   top.add( this.search );
 
+   // ---- groups of tiles
    this.buttons = [];
+   this.sections = [];
    let body = new VerticalSizer;
-   body.spacing = 8;
-   const PER_ROW = 3;
+   body.spacing = 10;
    let count = 0;
    for ( let g = 0; g < cfg.groups.length; ++g )
    {
       let group = cfg.groups[g];
-      let box = new GroupBox( this );
-      box.title = group.name;
-      box.sizer = new VerticalSizer;
-      box.sizer.margin = 6;
-      box.sizer.spacing = 4;
+      let tools = group.tools.filter( function ( t ) { return LL.toolAvailable( t ); } );
+
+      let header = new Label( this );
+      header.useRichText = true;
+      header.text = "<b style='color:" + LL_BLUE + "'>" + group.name.replace( /&/g, "&amp;" ).replace( /</g, "&lt;" ) + "</b>" +
+                    "<span style='color:gray'>&nbsp;&nbsp;" + tools.length + "</span>";
+      let line = new Control( this );
+      line.setScaledFixedHeight( 1 );
+      line.styleSheet = "background: rgba(47,125,255,0.45);";
+      let headerRow = new HorizontalSizer;
+      headerRow.spacing = 8;
+      headerRow.add( header );
+      headerRow.add( line, 100 );
+
+      let section = new VerticalSizer;
+      section.spacing = 5;
+      section.add( headerRow );
+      let entry = { header: header, line: line, tiles: [] };
+
       let row = null;
       let inRow = 0;
-      for ( let t = 0; t < group.tools.length; ++t )
+      for ( let t = 0; t < tools.length; ++t )
       {
-         let tool = group.tools[t];
-         if ( !LL.toolAvailable( tool ) )
-            continue;
+         let tool = tools[t];
          if ( row == null || inRow == PER_ROW )
          {
             if ( row != null )
                row.addStretch();
             row = new HorizontalSizer;
-            row.spacing = 4;
-            box.sizer.add( row );
+            row.spacing = 5;
+            section.add( row );
             inRow = 0;
          }
          let b = new PushButton( this );
          b.text = tool.name;
-         b.toolTip = ( tool.kind == "process" ? "Process: " : "Script: " ) + tool.name;
-         b.setScaledMinWidth( 170 );
+         let bmp = LL.bitmapFor( tool, ICON );
+         if ( bmp )
+         {
+            b.icon = bmp;
+            b.iconWidth = ICON;
+            b.iconHeight = ICON;
+         }
+         b.styleSheet = this.scaledStyleSheet( LL_TILE_CSS );
+         b.toolTip = ( tool.kind == "process" ? "Opens the process " : "Runs the script " ) + tool.name;
+         b.setScaledFixedWidth( 240 );
+         b.setScaledFixedHeight( 36 );
          b.tool = tool;
          b.onClick = function () { self.chosen = this.tool; self.ok(); };
          row.add( b );
-         this.buttons.push( { button: b, group: box, name: tool.name.toLowerCase() } );
+         this.buttons.push( { button: b, name: tool.name.toLowerCase() } );
+         entry.tiles.push( b );
          ++inRow;
          ++count;
       }
@@ -83,10 +125,11 @@ class LaunchpadDialog extends Dialog
       else
       {
          let empty = new Label( this );
-         empty.text = "(no tools in this group yet)";
-         box.sizer.add( empty );
+         empty.text = "(nothing in this group yet)";
+         section.add( empty );
       }
-      body.add( box );
+      body.add( section );
+      this.sections.push( entry );
    }
    if ( count == 0 )
    {
@@ -95,6 +138,7 @@ class LaunchpadDialog extends Dialog
       body.add( hint );
    }
 
+   // ---- bottom bar
    this.managerButton = new PushButton( this );
    this.managerButton.text = "Manager...";
    this.managerButton.toolTip = "Choose the tools and groups on your launchpad";
@@ -105,7 +149,8 @@ class LaunchpadDialog extends Dialog
    closeButton.onClick = function () { self.cancel(); };
 
    let version = new Label( this );
-   version.text = "Liberty Launchpad " + LL.VERSION + " - free";
+   version.useRichText = true;
+   version.text = "<span style='color:gray'>Liberty Launchpad " + LL.VERSION + " &middot; free</span>";
 
    let bottom = new HorizontalSizer;
    bottom.spacing = 6;
@@ -115,8 +160,8 @@ class LaunchpadDialog extends Dialog
    bottom.add( closeButton );
 
    this.sizer = new VerticalSizer;
-   this.sizer.margin = 8;
-   this.sizer.spacing = 8;
+   this.sizer.margin = 12;
+   this.sizer.spacing = 12;
    this.sizer.add( top );
    this.sizer.add( body );
    this.sizer.addStretch();
