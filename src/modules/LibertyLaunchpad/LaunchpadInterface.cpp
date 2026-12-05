@@ -7,6 +7,7 @@
 
 #include <pcl/Bitmap.h>
 #include <pcl/Console.h>
+#include <pcl/Cursor.h>
 #include <pcl/ErrorHandler.h>
 #include <pcl/File.h>
 #include <pcl/GlobalSettings.h>
@@ -37,9 +38,10 @@ static String TileStyle()
 
 static String HeaderStyle()
 {
-   return "QPushButton { text-align: left; border: none; border-bottom: 1px solid rgba(47,125,255,0.55);"
-          " padding: 2px 2px 3px 2px; font-weight: bold; color: #2f7dff; background: transparent; }"
-          "QPushButton:hover { color: #6ea2ff; }";
+   return "QPushButton { text-align: left; border: none; background-color: transparent;"
+          " padding: 1px 0px 1px 0px; margin: 0px; font-weight: bold; color: #2f7dff; }"
+          "QPushButton:hover { color: #6ea2ff; background-color: transparent; }"
+          "QPushButton:pressed { color: #1d5fd0; background-color: transparent; }";
 }
 
 void LaunchpadTrace( const char* s )
@@ -359,12 +361,20 @@ void LaunchpadInterface::BuildBody()
       B.controls.emplace_back( header );
       header->SetStyleSheet( HeaderStyle() );
       header->SetToolTip( "Click to fold or unfold this group" );
+      header->SetCursor( StdCursor::PointingHand );
       header->OnClick( (Button::click_event_handler)&LaunchpadInterface::e_HeaderClick, *this );
       B.headers.push_back( header );
       B.groupNames.push_back( group.name );
       if ( gi > 0 )
          B.sizer.AddSpacing( 6 );
       B.sizer.Add( *header );
+
+      Control* line = new Control( B.control );
+      B.controls.emplace_back( line );
+      line->SetScaledFixedHeight( 1 );
+      line->SetStyleSheet( "background-color: rgba(47,125,255,0.55);" );
+      B.sizer.Add( *line );
+      B.sizer.AddSpacing( 2 );
 
       Control* box = new Control( B.control );
       B.controls.emplace_back( box );

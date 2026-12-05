@@ -50,7 +50,7 @@ LL.scriptDir = function ()
 LL.defaultConfig = function ()
 {
    return {
-      version: 1,
+      version: 2,
       groups: [
          { name: "Main", tools: [
             { kind: "process", id: "PixelMath", name: "PixelMath" },
@@ -58,7 +58,7 @@ LL.defaultConfig = function ()
             { kind: "process", id: "CurvesTransformation", name: "CurvesTransformation" },
             { kind: "process", id: "ScreenTransferFunction", name: "ScreenTransferFunction" } ] }
       ],
-      icons: { enabled: true, x: 24, y: 24, rowStep: 40, groupGap: 28, columnStep: 190, perColumn: 14 },
+      icons: { enabled: false, x: 24, y: 24, rowStep: 40, groupGap: 28, columnStep: 190, perColumn: 14 },
       lastIconIds: [],
       iconMap: {}
    };
@@ -86,6 +86,13 @@ LL.loadConfig = function ()
                   cfg.icons[k] = def.icons[k];
             if ( !( cfg.lastIconIds instanceof Array ) )
                cfg.lastIconIds = [];
+            // From 1.1.0 the side panel shows the tools, so the workspace
+            // icons start switched off (the Manager can turn them back on).
+            if ( !( cfg.version >= 2 ) )
+            {
+               cfg.icons.enabled = false;
+               cfg.version = 2;
+            }
             return cfg;
          }
       }

@@ -8,8 +8,14 @@ Put the PixInsight processes and scripts you use most into your own groups, and 
 
 * **Launchpad Manager** (Script > Liberty > Launchpad Manager) lists every process and script in your PixInsight, with search. Tick the tools you want, then sort them into groups such as Main, Stretching or Noise, in any order. There is no limit on how many you add.
 * **Liberty Launchpad** (Script > Liberty > Liberty Launchpad) opens a tidy window with your groups, each tool shown as a tile with its own icon. Click a tile to open that process or run that script.
-* **Workspace icons:** the Manager can also place your processes as icons down the side of the workspace, group by group. Double-click an icon to open that process. Scripts open from the Launchpad window instead.
+* **Workspace icons (optional, off by default):** the Manager can also place your processes as icons down the side of the workspace, group by group. Double-click an icon to open that process.
 * **Desktop shortcut (Windows):** "Make desktop shortcut" creates a shortcut that starts PixInsight with your launchpad icons already in place.
+
+### Side panel (coming soon)
+
+A C++ module, in `src/modules/LibertyLaunchpad`, shows your groups in a box that stays open down the side of PixInsight. It opens by itself when PixInsight starts, folds groups away when you click their heading, has a Find box and a gear button that opens the Manager, and updates by itself when you save in the Manager.
+
+PixInsight only loads modules signed by a Certified PixInsight Developer, so the side panel will be added to the update repository once its signing certificate is issued. Developers can build it from source with PCL and Visual C++ 2022.
 
 ### Install
 
