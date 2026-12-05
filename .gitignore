@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+build/
+src/modules/*/windows/vc17/x64/
+*.xssk

@@ -1,0 +1,647 @@
+// Liberty Launchpad module - free and open source (MIT)
+// https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
+
+#include "LaunchpadInterface.h"
+#include "LaunchpadIcon.h"
+#include "LaunchpadProcess.h"
+
+#include <pcl/Bitmap.h>
+#include <pcl/Console.h>
+#include <pcl/ErrorHandler.h>
+#include <pcl/File.h>
+#include <pcl/GlobalSettings.h>
+#include <pcl/MessageBox.h>
+#include <pcl/Process.h>
+#include <pcl/Settings.h>
+
+#include <cstdlib>
+
+namespace pcl
+{
+
+LaunchpadInterface* TheLaunchpadInterface = nullptr;
+
+static const int   ICON_SIZE  = 22;
+static const int   TILE_WIDTH = 218;
+static const char* BLUE       = "#2f7dff";
+
+static String TileStyle()
+{
+   return "QPushButton { text-align: left; padding: 3px 8px 3px 5px;"
+          " border: 1px solid rgba(47,125,255,0.45); border-radius: 6px;"
+          " background: rgba(47,125,255,0.07); }"
+          "QPushButton:hover { background: rgba(47,125,255,0.28); border: 1px solid #2f7dff; }"
+          "QPushButton:pressed { background: rgba(47,125,255,0.45); }";
+}
+
+static String HeaderStyle()
+{
+   return "QPushButton { text-align: left; border: none; border-bottom: 1px solid rgba(47,125,255,0.55);"
+          " padding: 2px 2px 3px 2px; font-weight: bold; color: #2f7dff; background: transparent; }"
+          "QPushButton:hover { color: #6ea2ff; }";
+}
+
+// ----------------------------------------------------------------------------
+
+LaunchpadInterface::LaunchpadInterface()
+   : m_instance( TheLaunchpadProcess )
+{
+   TheLaunchpadInterface = this;
+}
+
+LaunchpadInterface::~LaunchpadInterface()
+{
+   m_body.reset();
+   if ( m_gui != nullptr )
+      delete m_gui, m_gui = nullptr;
+   if ( m_startupTimer != nullptr )
+      delete m_startupTimer, m_startupTimer = nullptr;
+}
+
+IsoString LaunchpadInterface::Id() const
+{
+   return "LibertyLaunchpad";
+}
+
+MetaProcess* LaunchpadInterface::Process() const
+{
+   return TheLaunchpadProcess;
+}
+
+IsoString LaunchpadInterface::IconImageSVG() const
+{
+   return LAUNCHPAD_ICON_SVG;
+}
+
+InterfaceFeatures LaunchpadInterface::Features() const
+{
+   return InterfaceFeature::None;
+}
+
+void LaunchpadInterface::ResetInstance()
+{
+}
+
+bool LaunchpadInterface::Launch( const MetaProcess& P, const ProcessImplementation*, bool& dynamic, unsigned& /*flags*/ )
+{
+   if ( m_gui == nullptr )
+   {
+      m_gui = new GUIData( *this );
+      SetWindowTitle( "Liberty Launchpad" );
+      ReadPanelFile();
+      BuildBody();
+   }
+   dynamic = false;
+   return &P == TheLaunchpadProcess;
+}
+
+ProcessImplementation* LaunchpadInterface::NewProcess() const
+{
+   return new LaunchpadInstance( m_instance );
+}
+
+bool LaunchpadInterface::ValidateProcess( const ProcessImplementation& p, String& whyNot ) const
+{
+   if ( dynamic_cast<const LaunchpadInstance*>( &p ) != nullptr )
+      return true;
+   whyNot = "Not a Liberty Launchpad instance.";
+   return false;
+}
+
+bool LaunchpadInterface::RequiresInstanceValidation() const
+{
+   return true;
+}
+
+bool LaunchpadInterface::ImportProcess( const ProcessImplementation& )
+{
+   return true;
+}
+
+void LaunchpadInterface::SaveSettings() const
+{
+   Settings::Write( "OpenAtStart", m_openAtStart );
+   String collapsed;
+   for ( const String& g : m_collapsed )
+   {
+      if ( !collapsed.IsEmpty() )
+         collapsed << '\n';
+      collapsed << g;
+   }
+   Settings::Write( "CollapsedGroups", collapsed );
+}
+
+void LaunchpadInterface::LoadSettings()
+{
+   bool b = true;
+   if ( Settings::Read( "OpenAtStart", b ) )
+      m_openAtStart = b;
+   String collapsed;
+   m_collapsed.clear();
+   if ( Settings::Read( "CollapsedGroups", collapsed ) )
+   {
+      StringList list;
+      collapsed.Break( list, char16_type( '\n' ), true );
+      for ( const String& g : list )
+         if ( !g.IsEmpty() )
+            m_collapsed.push_back( g );
+   }
+}
+
+// ----------------------------------------------------------------------------
+
+void LaunchpadInterface::ScheduleStartupOpen()
+{
+   LoadSettings();
+   if ( !m_openAtStart )
+      return;
+   if ( m_startupTimer == nullptr )
+   {
+      m_startupTimer = new Timer;
+      m_startupTimer->SetSingleShot();
+      m_startupTimer->SetInterval( 2.5 );
+      m_startupTimer->OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_StartupTimer, *this );
+   }
+   m_startupTimer->Start();
+}
+
+void LaunchpadInterface::LaunchStandalone()
+{
+   ProcessInterface::Launch();
+}
+
+void LaunchpadInterface::e_StartupTimer( Timer& )
+{
+   try
+   {
+      LaunchStandalone();
+   }
+   ERROR_HANDLER
+}
+
+// ----------------------------------------------------------------------------
+
+String LaunchpadInterface::DataDir()
+{
+#ifdef __PCL_WINDOWS
+   return File::HomeDirectory() + "/AppData/Local/LibertyLaunchpad";
+#else
+   return File::HomeDirectory() + "/.LibertyLaunchpad";
+#endif
+}
+
+String LaunchpadInterface::PanelFilePath()
+{
+   return DataDir() + "/launchpad.lpd";
+}
+
+String LaunchpadInterface::ManagerScriptPath() const
+{
+   if ( !m_managerPath.IsEmpty() && File::Exists( m_managerPath ) )
+      return m_managerPath;
+   return PixInsightSettings::GlobalString( "Application/SrcDirectory" )
+            + "/scripts/Liberty/LibertyLaunchpad/LibertyLaunchpadManager.js";
+}
+
+bool LaunchpadInterface::ReadPanelFile()
+{
+   String path = PanelFilePath();
+   m_groups.clear();
+   m_haveFileTime = false;
+   if ( !File::Exists( path ) )
+      return false;
+   try
+   {
+      m_fileTime = FileInfo( path ).LastModified();
+      m_haveFileTime = true;
+      IsoStringList lines = File::ReadLines( path, ReadTextOption::RemoveEmptyLines | ReadTextOption::TrimTrailingSpaces );
+      for ( const IsoString& raw : lines )
+      {
+         String line = raw.UTF8ToUTF16();
+         StringList f;
+         line.Break( f, char16_type( '\t' ), true );
+         if ( f.IsEmpty() )
+            continue;
+         if ( f[0] == "M" && f.Length() > 1 )
+            m_managerPath = f[1];
+         else if ( f[0] == "G" && f.Length() > 1 )
+         {
+            Group g;
+            g.name = f[1];
+            m_groups.push_back( g );
+         }
+         else if ( ( f[0] == "P" || f[0] == "S" ) && f.Length() > 2 )
+         {
+            if ( m_groups.empty() )
+            {
+               Group g;
+               g.name = "My tools";
+               m_groups.push_back( g );
+            }
+            Tool t;
+            t.isProcess = f[0] == "P";
+            t.id = f[1];
+            t.name = f[2];
+            if ( f.Length() > 3 )
+               t.icon = f[3];
+            m_groups.back().tools.push_back( t );
+         }
+      }
+      return true;
+   }
+   catch ( ... )
+   {
+      m_groups.clear();
+      return false;
+   }
+}
+
+static Bitmap ToolIcon( bool isProcess, const String& id, const String& iconPath, int size )
+{
+   if ( isProcess )
+   {
+      try
+      {
+         Bitmap b = pcl::Process( IsoString( id ) ).Icon();
+         if ( !b.IsEmpty() )
+            return b.ScaledToSize( size, size );
+      }
+      catch ( ... )
+      {
+      }
+   }
+   if ( !iconPath.IsEmpty() && File::Exists( iconPath ) )
+   {
+      try
+      {
+         if ( iconPath.EndsWithIC( ".svg" ) )
+            return Bitmap::FromSVGFile( iconPath, size, size );
+         return Bitmap( iconPath ).ScaledToSize( size, size );
+      }
+      catch ( ... )
+      {
+      }
+   }
+   return Bitmap();
+}
+
+void LaunchpadInterface::BuildBody()
+{
+   if ( m_gui == nullptr )
+      return;
+
+   DisableUpdates();
+
+   if ( m_body )
+   {
+      m_gui->Global_Sizer.Remove( m_body->control );
+      m_body->control.Hide();
+      m_body.reset();
+   }
+
+   m_body = std::make_unique<Body>();
+   Body& B = *m_body;
+   B.control.SetParent( *this );
+   B.sizer.SetSpacing( 3 );
+   B.sizer.SetMargin( 0 );
+
+   int count = 0;
+   for ( size_t gi = 0; gi < m_groups.size(); ++gi )
+   {
+      const Group& group = m_groups[gi];
+
+      PushButton* header = new PushButton( String(), Bitmap::Null(), B.control );
+      B.controls.emplace_back( header );
+      header->SetStyleSheet( HeaderStyle() );
+      header->SetToolTip( "Click to fold or unfold this group" );
+      header->OnClick( (Button::click_event_handler)&LaunchpadInterface::e_HeaderClick, *this );
+      B.headers.push_back( header );
+      B.groupNames.push_back( group.name );
+      if ( gi > 0 )
+         B.sizer.AddSpacing( 6 );
+      B.sizer.Add( *header );
+
+      Control* box = new Control( B.control );
+      B.controls.emplace_back( box );
+      VerticalSizer* boxSizer = new VerticalSizer;
+      B.sizers.emplace_back( boxSizer );
+      boxSizer->SetSpacing( 3 );
+      boxSizer->SetMargin( 0 );
+      B.groupBoxes.push_back( box );
+
+      for ( const Tool& tool : group.tools )
+      {
+         PushButton* b = new PushButton( String(), Bitmap::Null(), *box );
+         B.controls.emplace_back( b );
+         b->SetText( tool.name );
+         Bitmap icon = ToolIcon( tool.isProcess, tool.id, tool.icon, LogicalPixelsToPhysical( ICON_SIZE ) );
+         if ( !icon.IsEmpty() )
+         {
+            b->SetIcon( icon );
+            b->SetScaledIconSize( ICON_SIZE, ICON_SIZE );
+         }
+         b->SetStyleSheet( ScaledStyleSheet( TileStyle() ) );
+         b->SetToolTip( ( tool.isProcess ? "Opens the process " : "Runs the script " ) + tool.name );
+         b->SetScaledFixedHeight( 32 );
+         b->SetScaledMinWidth( TILE_WIDTH );
+         b->OnClick( (Button::click_event_handler)&LaunchpadInterface::e_TileClick, *this );
+         boxSizer->Add( *b );
+
+         Tile tile;
+         tile.button = b;
+         tile.tool = tool;
+         tile.search = tool.name.CaseFolded();
+         tile.group = int( gi );
+         B.tiles.push_back( tile );
+         ++count;
+      }
+      if ( group.tools.empty() )
+      {
+         Label* empty = new Label( String(), *box );
+         B.controls.emplace_back( empty );
+         empty->SetText( "(nothing in this group yet)" );
+         boxSizer->Add( *empty );
+      }
+      box->SetSizer( *boxSizer );
+      B.sizer.Add( *box );
+   }
+
+   B.control.SetSizer( B.sizer );
+   m_gui->Global_Sizer.Insert( 2, B.control );
+
+   if ( m_groups.empty() )
+      m_gui->Empty_Label.SetText( File::Exists( PanelFilePath() )
+            ? "Your launchpad is empty. Click the gear to choose your tools."
+            : "Welcome! Click the gear to choose your tools and groups." );
+   m_gui->Empty_Label.SetVisible( count == 0 );
+
+   UpdateHeaders();
+
+   ApplyFilter();
+   EnableUpdates();
+   AdjustToContents();
+
+   // Test report, only when the LIBERTY_LAUNCHPAD_TEST environment variable is set.
+   if ( ::getenv( "LIBERTY_LAUNCHPAD_TEST" ) != nullptr )
+   {
+      Console console;
+      console.WriteLn( String().Format( "<end><cbr>LLTEST: groups=%d tiles=%d size=%dx%d visible=%d",
+                                        int( m_groups.size() ), count, Width(), Height(), IsVisible() ? 1 : 0 ) );
+      for ( const Tile& t : B.tiles )
+      {
+         Bitmap icon = t.button->Icon();
+         console.WriteLn( "LLTEST: tile '" + t.tool.name + "' " + ( t.tool.isProcess ? "process " : "script " ) + t.tool.id
+                          + ( icon.IsEmpty() ? " (no icon)" : " (icon)" ) );
+      }
+      static bool launched = false;
+      if ( !launched )
+         for ( const Tile& t : B.tiles )
+            if ( t.tool.isProcess )
+            {
+               launched = true;
+               console.WriteLn( "LLTEST: opening " + t.tool.id );
+               LaunchTool( t.tool );
+               console.WriteLn( "LLTEST: opened" );
+               break;
+            }
+   }
+}
+
+void LaunchpadInterface::UpdateHeaders()
+{
+   if ( !m_body )
+      return;
+   Body& B = *m_body;
+   for ( size_t gi = 0; gi < B.headers.size(); ++gi )
+   {
+      bool folded = IsCollapsed( B.groupNames[gi] );
+      int n = int( m_groups[gi].tools.size() );
+      B.headers[gi]->SetText( String( folded ? L"\u25B8  " : L"\u25BE  " ) + B.groupNames[gi]
+                              + String().Format( "   (%d)", n ) );
+   }
+}
+
+bool LaunchpadInterface::IsCollapsed( const String& group ) const
+{
+   for ( const String& g : m_collapsed )
+      if ( g == group )
+         return true;
+   return false;
+}
+
+void LaunchpadInterface::SetCollapsed( const String& group, bool collapsed )
+{
+   for ( auto i = m_collapsed.begin(); i != m_collapsed.end(); ++i )
+      if ( *i == group )
+      {
+         m_collapsed.erase( i );
+         break;
+      }
+   if ( collapsed )
+      m_collapsed.push_back( group );
+}
+
+void LaunchpadInterface::ApplyFilter()
+{
+   if ( !m_body || m_gui == nullptr )
+      return;
+   String q = m_gui->Find_Edit.Text().Trimmed().CaseFolded();
+   Body& B = *m_body;
+   std::vector<int> shown( B.groupBoxes.size(), 0 );
+   for ( Tile& t : B.tiles )
+   {
+      bool show = q.IsEmpty() || t.search.Contains( q );
+      t.button->SetVisible( show );
+      if ( show )
+         ++shown[t.group];
+   }
+   for ( size_t gi = 0; gi < B.groupBoxes.size(); ++gi )
+   {
+      bool folded = q.IsEmpty() && IsCollapsed( B.groupNames[gi] );
+      B.groupBoxes[gi]->SetVisible( !folded && ( q.IsEmpty() || shown[gi] > 0 ) );
+      B.headers[gi]->SetVisible( q.IsEmpty() || shown[gi] > 0 );
+   }
+}
+
+void LaunchpadInterface::LaunchTool( const Tool& tool )
+{
+   try
+   {
+      if ( tool.isProcess )
+      {
+         pcl::Process P( IsoString( tool.id ) );
+         if ( !P.Launch() )
+            Console().WarningLn( "<end><cbr>Liberty Launchpad: could not open " + tool.name );
+      }
+      else
+      {
+         if ( !File::Exists( tool.id ) )
+         {
+            MessageBox( "The script '" + tool.name + "' was not found:\n" + tool.id,
+                        "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+            return;
+         }
+         Console().ExecuteScript( tool.id );
+      }
+   }
+   catch ( ... )
+   {
+      Console().WarningLn( "<end><cbr>Liberty Launchpad: '" + tool.name + "' is not installed any more. "
+                           "Open the Manager (gear button) to tidy your groups." );
+   }
+}
+
+// ----------------------------------------------------------------------------
+
+void LaunchpadInterface::e_TileClick( Button& sender, bool )
+{
+   if ( !m_body )
+      return;
+   for ( const Tile& t : m_body->tiles )
+      if ( t.button == &sender )
+      {
+         Tool tool = t.tool;
+         m_busy = true; // no rebuilding while this button's click is running
+         LaunchTool( tool );
+         m_busy = false;
+         return;
+      }
+}
+
+void LaunchpadInterface::e_HeaderClick( Button& sender, bool )
+{
+   if ( !m_body )
+      return;
+   for ( size_t gi = 0; gi < m_body->headers.size(); ++gi )
+      if ( m_body->headers[gi] == &sender )
+      {
+         String name = m_body->groupNames[gi];
+         SetCollapsed( name, !IsCollapsed( name ) );
+         SaveSettings();
+         UpdateHeaders();
+         ApplyFilter();
+         AdjustToContents();
+         return;
+      }
+}
+
+void LaunchpadInterface::e_ToolClick( Button& sender, bool )
+{
+   if ( m_gui == nullptr )
+      return;
+   if ( sender == m_gui->Manager_ToolButton )
+   {
+      String path = ManagerScriptPath();
+      if ( !File::Exists( path ) )
+      {
+         MessageBox( "The Launchpad Manager script was not found. Install Liberty Launchpad from "
+                     "Resources > Updates (see the GitHub page Liberty-PixInsight-Tools).",
+                     "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+         return;
+      }
+      m_busy = true;
+      try
+      {
+         Console().ExecuteScript( path );
+      }
+      catch ( ... )
+      {
+      }
+      m_busy = false;
+      ReadPanelFile();
+      BuildBody();
+   }
+   else if ( sender == m_gui->Refresh_ToolButton )
+   {
+      ReadPanelFile();
+      BuildBody();
+   }
+}
+
+void LaunchpadInterface::e_FindUpdated( Edit&, const String& )
+{
+   ApplyFilter();
+}
+
+void LaunchpadInterface::e_OpenAtStartClick( Button& sender, bool checked )
+{
+   m_openAtStart = checked;
+   SaveSettings();
+}
+
+void LaunchpadInterface::e_WatchTimer( Timer& )
+{
+   if ( m_busy )
+      return;
+   String path = PanelFilePath();
+   bool exists = File::Exists( path );
+   if ( !exists && !m_haveFileTime )
+      return;
+   if ( exists && m_haveFileTime )
+   {
+      try
+      {
+         if ( FileInfo( path ).LastModified() == m_fileTime )
+            return;
+      }
+      catch ( ... )
+      {
+         return;
+      }
+   }
+   ReadPanelFile();
+   BuildBody();
+}
+
+// ----------------------------------------------------------------------------
+
+LaunchpadInterface::GUIData::GUIData( LaunchpadInterface& w )
+{
+   Title_Label.EnableRichText();
+   Title_Label.SetText( "<span style='font-size:11pt; font-weight:bold; color:#2f7dff'>LIBERTY</span>"
+                        "<span style='font-size:11pt; font-weight:bold; color:#e8283a'> &#9733;</span>"
+                        "<span style='font-size:11pt;'> Launchpad</span>" );
+
+   Refresh_ToolButton.SetText( String( L"\u21BB" ) );
+   Refresh_ToolButton.SetToolTip( "Reload your groups" );
+   Refresh_ToolButton.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_ToolClick, w );
+
+   Manager_ToolButton.SetText( String( L"\u2699" ) );
+   Manager_ToolButton.SetToolTip( "Manager: choose the tools and groups in this box" );
+   Manager_ToolButton.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_ToolClick, w );
+
+   Top_Sizer.SetSpacing( 4 );
+   Top_Sizer.Add( Title_Label );
+   Top_Sizer.AddStretch();
+   Top_Sizer.Add( Refresh_ToolButton );
+   Top_Sizer.Add( Manager_ToolButton );
+
+   Find_Edit.SetToolTip( "Type to find a tool" );
+   Find_Edit.OnTextUpdated( (Edit::text_event_handler)&LaunchpadInterface::e_FindUpdated, w );
+
+   Empty_Label.EnableWordWrapping();
+   Empty_Label.SetScaledMinWidth( TILE_WIDTH );
+   Empty_Label.Hide();
+
+   OpenAtStart_CheckBox.SetText( "Open when PixInsight starts" );
+   OpenAtStart_CheckBox.SetChecked( w.m_openAtStart );
+   OpenAtStart_CheckBox.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_OpenAtStartClick, w );
+
+   Global_Sizer.SetMargin( 8 );
+   Global_Sizer.SetSpacing( 6 );
+   Global_Sizer.Add( Top_Sizer );
+   Global_Sizer.Add( Find_Edit );
+   // index 2: the groups (BuildBody inserts them here)
+   Global_Sizer.Add( Empty_Label );
+   Global_Sizer.AddStretch();
+   Global_Sizer.Add( OpenAtStart_CheckBox );
+
+   w.SetSizer( Global_Sizer );
+
+   Watch_Timer.SetInterval( 2 );
+   Watch_Timer.SetPeriodic( true );
+   Watch_Timer.OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_WatchTimer, w );
+   Watch_Timer.Start();
+}
+
+} // pcl

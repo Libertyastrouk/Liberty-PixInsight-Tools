@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.0.2";
+LL.VERSION = "1.1.0";
 LL.TITLE = "Liberty Launchpad";
 
 // Processes that are not useful on a launchpad.
@@ -100,6 +100,44 @@ LL.loadConfig = function ()
 LL.saveConfig = function ( cfg )
 {
    LL.writeText( LL.configPath(), JSON.stringify( cfg, null, 2 ) );
+   try
+   {
+      LL.writePanelFile( cfg );
+   }
+   catch ( e )
+   {
+      console.warningln( "<end><cbr>" + LL.TITLE + ": could not write the side panel file: " + e );
+   }
+};
+
+// A plain text copy of the groups for the Liberty Launchpad side panel
+// (the C++ module), which cannot read JSON. One item per line, fields split
+// by tabs:  M <manager script>  |  G <group>  |  P <id> <name> <icon>  |  S <path> <name> <icon>
+LL.panelPath = function ()
+{
+   return LL.dataDir() + "/launchpad.lpd";
+};
+
+LL.writePanelFile = function ( cfg )
+{
+   const TAB = String.fromCharCode( 9 );
+   let clean = function ( s ) { return String( s ).replace( /[\t\r\n]/g, " " ); };
+   let lines = [ "LPD" + TAB + "1", "M" + TAB + clean( LL.scriptDir() + "/LibertyLaunchpadManager.js" ) ];
+   for ( let g = 0; g < cfg.groups.length; ++g )
+   {
+      let group = cfg.groups[g];
+      lines.push( "G" + TAB + clean( group.name ) );
+      for ( let t = 0; t < group.tools.length; ++t )
+      {
+         let tool = group.tools[t];
+         if ( !LL.toolAvailable( tool ) )
+            continue;
+         lines.push( ( tool.kind == "process" ? "P" : "S" ) + TAB + clean( tool.id ) + TAB +
+                     clean( tool.name ) + TAB + clean( LL.iconPathFor( tool ) ) );
+      }
+   }
+   lines.push( "" );
+   LL.writeText( LL.panelPath(), lines.join( String.fromCharCode( 10 ) ) );
 };
 
 // ---------------------------------------------------------------- tools ----
