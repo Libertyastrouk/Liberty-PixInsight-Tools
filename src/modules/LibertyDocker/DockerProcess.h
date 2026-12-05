@@ -1,18 +1,18 @@
-// Liberty Launchpad module - free and open source (MIT)
+// Liberty Docker module - free and open source (MIT)
 
-#ifndef __LaunchpadProcess_h
-#define __LaunchpadProcess_h
+#ifndef __DockerProcess_h
+#define __DockerProcess_h
 
 #include <pcl/MetaProcess.h>
 
 namespace pcl
 {
 
-class LaunchpadProcess : public MetaProcess
+class DockerProcess : public MetaProcess
 {
 public:
 
-   LaunchpadProcess();
+   DockerProcess();
 
    IsoString Id() const override;
    IsoString Category() const override;
@@ -26,7 +26,7 @@ public:
 };
 
 PCL_BEGIN_LOCAL
-extern LaunchpadProcess* TheLaunchpadProcess;
+extern DockerProcess* TheDockerProcess;
 PCL_END_LOCAL
 
 } // pcl

@@ -1,20 +1,20 @@
-// Liberty Launchpad module - free and open source (MIT)
+// Liberty Docker module - free and open source (MIT)
 
-#ifndef __LaunchpadInstance_h
-#define __LaunchpadInstance_h
+#ifndef __DockerInstance_h
+#define __DockerInstance_h
 
 #include <pcl/ProcessImplementation.h>
 
 namespace pcl
 {
 
-// The launchpad has no parameters: an instance only opens the box.
-class LaunchpadInstance : public ProcessImplementation
+// The docker has no parameters: an instance only opens the box.
+class DockerInstance : public ProcessImplementation
 {
 public:
 
-   LaunchpadInstance( const MetaProcess* );
-   LaunchpadInstance( const LaunchpadInstance& );
+   DockerInstance( const MetaProcess* );
+   DockerInstance( const DockerInstance& );
 
    void Assign( const ProcessImplementation& ) override;
    bool IsHistoryUpdater( const View& ) const override;

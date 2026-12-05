@@ -1,9 +1,9 @@
-// Liberty Launchpad module - free and open source (MIT)
+// Liberty Docker module - free and open source (MIT)
 // https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 
-#include "LaunchpadInterface.h"
-#include "LaunchpadIcon.h"
-#include "LaunchpadProcess.h"
+#include "DockerInterface.h"
+#include "DockerIcon.h"
+#include "DockerProcess.h"
 
 #include <pcl/Bitmap.h>
 #include <pcl/Console.h>
@@ -21,32 +21,40 @@
 namespace pcl
 {
 
-LaunchpadInterface* TheLaunchpadInterface = nullptr;
+DockerInterface* TheDockerInterface = nullptr;
 
-static const int   ICON_SIZE  = 22;
-static const int   TILE_WIDTH = 218;
+static const int   ICON_SIZE  = 30;
+static const int   TILE_WIDTH = 270;
 static const char* BLUE       = "#2f7dff";
 
 static String TileStyle()
 {
-   return "QPushButton { text-align: left; padding: 3px 8px 3px 5px;"
+   return "QPushButton { text-align: left; padding: 4px 10px 4px 6px; font-size: 11pt;"
           " border: 1px solid rgba(47,125,255,0.45); border-radius: 6px;"
           " background: rgba(47,125,255,0.07); }"
           "QPushButton:hover { background: rgba(47,125,255,0.28); border: 1px solid #2f7dff; }"
           "QPushButton:pressed { background: rgba(47,125,255,0.45); }";
 }
 
+static String TopButtonStyle()
+{
+   return "QToolButton { font-size: 20pt; color: #2f7dff; border: 1px solid rgba(47,125,255,0.45);"
+          " border-radius: 7px; background: rgba(47,125,255,0.07); padding: 0px; }"
+          "QToolButton:hover { background: rgba(47,125,255,0.28); border: 1px solid #2f7dff; }"
+          "QToolButton:pressed { background: rgba(47,125,255,0.45); }";
+}
+
 static String HeaderStyle()
 {
-   return "QPushButton { text-align: left; border: none; background-color: transparent;"
-          " padding: 1px 0px 1px 0px; margin: 0px; font-weight: bold; color: #2f7dff; }"
+   return "QPushButton { text-align: left; border: none; background-color: transparent; background-image: none; border-image: none;"
+          " padding: 2px 0px 2px 0px; margin: 0px; font-size: 12pt; font-weight: bold; color: #2f7dff; }"
           "QPushButton:hover { color: #6ea2ff; background-color: transparent; }"
           "QPushButton:pressed { color: #1d5fd0; background-color: transparent; }";
 }
 
-void LaunchpadTrace( const char* s )
+void DockerTrace( const char* s )
 {
-   static const char* path = ::getenv( "LIBERTY_LAUNCHPAD_TEST" );
+   static const char* path = ::getenv( "LIBERTY_DOCKER_TEST" );
    if ( path != nullptr && path[0] != 0 && *path != '1' )
    {
       FILE* f = ::fopen( path, "a" );
@@ -60,18 +68,18 @@ void LaunchpadTrace( const char* s )
 
 static void Trace( const String& s )
 {
-   LaunchpadTrace( s.ToUTF8().c_str() );
+   DockerTrace( s.ToUTF8().c_str() );
 }
 
 // ----------------------------------------------------------------------------
 
-LaunchpadInterface::LaunchpadInterface()
-   : m_instance( TheLaunchpadProcess )
+DockerInterface::DockerInterface()
+   : m_instance( TheDockerProcess )
 {
-   TheLaunchpadInterface = this;
+   TheDockerInterface = this;
 }
 
-LaunchpadInterface::~LaunchpadInterface()
+DockerInterface::~DockerInterface()
 {
    m_body.reset();
    if ( m_gui != nullptr )
@@ -80,31 +88,31 @@ LaunchpadInterface::~LaunchpadInterface()
       delete m_startupTimer, m_startupTimer = nullptr;
 }
 
-IsoString LaunchpadInterface::Id() const
+IsoString DockerInterface::Id() const
 {
-   return "LibertyLaunchpad";
+   return "LibertyDocker";
 }
 
-MetaProcess* LaunchpadInterface::Process() const
+MetaProcess* DockerInterface::Process() const
 {
-   return TheLaunchpadProcess;
+   return TheDockerProcess;
 }
 
-IsoString LaunchpadInterface::IconImageSVG() const
+IsoString DockerInterface::IconImageSVG() const
 {
-   return LAUNCHPAD_ICON_SVG;
+   return DOCKER_ICON_SVG;
 }
 
-InterfaceFeatures LaunchpadInterface::Features() const
+InterfaceFeatures DockerInterface::Features() const
 {
    return InterfaceFeature::None;
 }
 
-void LaunchpadInterface::ResetInstance()
+void DockerInterface::ResetInstance()
 {
 }
 
-bool LaunchpadInterface::Launch( const MetaProcess& P, const ProcessImplementation*, bool& dynamic, unsigned& /*flags*/ )
+bool DockerInterface::Launch( const MetaProcess& P, const ProcessImplementation*, bool& dynamic, unsigned& /*flags*/ )
 {
    Trace( "Launch begin" );
    if ( m_gui == nullptr )
@@ -113,7 +121,7 @@ bool LaunchpadInterface::Launch( const MetaProcess& P, const ProcessImplementati
       {
          m_gui = new GUIData( *this );
          Trace( "Launch: GUI made" );
-         SetWindowTitle( "Liberty Launchpad" );
+         SetWindowTitle( "Liberty Docker" );
          ReadPanelFile();
          Trace( "Launch: file read" );
          BuildBody();
@@ -125,33 +133,33 @@ bool LaunchpadInterface::Launch( const MetaProcess& P, const ProcessImplementati
       }
    }
    dynamic = false;
-   return &P == TheLaunchpadProcess;
+   return &P == TheDockerProcess;
 }
 
-ProcessImplementation* LaunchpadInterface::NewProcess() const
+ProcessImplementation* DockerInterface::NewProcess() const
 {
-   return new LaunchpadInstance( m_instance );
+   return new DockerInstance( m_instance );
 }
 
-bool LaunchpadInterface::ValidateProcess( const ProcessImplementation& p, String& whyNot ) const
+bool DockerInterface::ValidateProcess( const ProcessImplementation& p, String& whyNot ) const
 {
-   if ( dynamic_cast<const LaunchpadInstance*>( &p ) != nullptr )
+   if ( dynamic_cast<const DockerInstance*>( &p ) != nullptr )
       return true;
-   whyNot = "Not a Liberty Launchpad instance.";
+   whyNot = "Not a Liberty Docker instance.";
    return false;
 }
 
-bool LaunchpadInterface::RequiresInstanceValidation() const
+bool DockerInterface::RequiresInstanceValidation() const
 {
    return true;
 }
 
-bool LaunchpadInterface::ImportProcess( const ProcessImplementation& )
+bool DockerInterface::ImportProcess( const ProcessImplementation& )
 {
    return true;
 }
 
-void LaunchpadInterface::SaveSettings() const
+void DockerInterface::SaveSettings() const
 {
    Settings::Write( "OpenAtStart", m_openAtStart );
    String collapsed;
@@ -164,7 +172,7 @@ void LaunchpadInterface::SaveSettings() const
    Settings::Write( "CollapsedGroups", collapsed );
 }
 
-void LaunchpadInterface::LoadSettings()
+void DockerInterface::LoadSettings()
 {
    bool b = true;
    if ( Settings::Read( "OpenAtStart", b ) )
@@ -183,7 +191,7 @@ void LaunchpadInterface::LoadSettings()
 
 // ----------------------------------------------------------------------------
 
-void LaunchpadInterface::ScheduleStartupOpen()
+void DockerInterface::ScheduleStartupOpen()
 {
    Trace( "ScheduleStartupOpen begin" );
    try
@@ -196,7 +204,7 @@ void LaunchpadInterface::ScheduleStartupOpen()
          m_startupTimer = new Timer;
          m_startupTimer->SetSingleShot();
          m_startupTimer->SetInterval( 2.5 );
-         m_startupTimer->OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_StartupTimer, *this );
+         m_startupTimer->OnTimer( (Timer::timer_event_handler)&DockerInterface::e_StartupTimer, *this );
       }
       m_startupTimer->Start();
    }
@@ -207,12 +215,12 @@ void LaunchpadInterface::ScheduleStartupOpen()
    Trace( "ScheduleStartupOpen end" );
 }
 
-void LaunchpadInterface::LaunchStandalone()
+void DockerInterface::LaunchStandalone()
 {
    ProcessInterface::Launch();
 }
 
-void LaunchpadInterface::e_StartupTimer( Timer& )
+void DockerInterface::e_StartupTimer( Timer& )
 {
    Trace( "e_StartupTimer begin" );
    try
@@ -232,29 +240,29 @@ void LaunchpadInterface::e_StartupTimer( Timer& )
 
 // ----------------------------------------------------------------------------
 
-String LaunchpadInterface::DataDir()
+String DockerInterface::DataDir()
 {
 #ifdef __PCL_WINDOWS
-   return File::HomeDirectory() + "/AppData/Local/LibertyLaunchpad";
+   return File::HomeDirectory() + "/AppData/Local/LibertyDocker";
 #else
-   return File::HomeDirectory() + "/.LibertyLaunchpad";
+   return File::HomeDirectory() + "/.LibertyDocker";
 #endif
 }
 
-String LaunchpadInterface::PanelFilePath()
+String DockerInterface::PanelFilePath()
 {
-   return DataDir() + "/launchpad.lpd";
+   return DataDir() + "/docker.lpd";
 }
 
-String LaunchpadInterface::ManagerScriptPath() const
+String DockerInterface::ManagerScriptPath() const
 {
    if ( !m_managerPath.IsEmpty() && File::Exists( m_managerPath ) )
       return m_managerPath;
    return PixInsightSettings::GlobalString( "Application/SrcDirectory" )
-            + "/scripts/Liberty/LibertyLaunchpad/LibertyLaunchpadManager.js";
+            + "/scripts/Liberty/LibertyDocker/LibertyDockerManager.js";
 }
 
-bool LaunchpadInterface::ReadPanelFile()
+bool DockerInterface::ReadPanelFile()
 {
    String path = PanelFilePath();
    m_groups.clear();
@@ -331,7 +339,7 @@ static Bitmap ToolIcon( bool isProcess, const String& id, const String& iconPath
    return Bitmap();
 }
 
-void LaunchpadInterface::BuildBody()
+void DockerInterface::BuildBody()
 {
    if ( m_gui == nullptr )
       return;
@@ -357,12 +365,12 @@ void LaunchpadInterface::BuildBody()
    {
       const Group& group = m_groups[gi];
 
-      PushButton* header = new PushButton( String(), Bitmap::Null(), B.control );
+      Label* header = new Label( String(), B.control );
       B.controls.emplace_back( header );
-      header->SetStyleSheet( HeaderStyle() );
+      header->EnableRichText();
       header->SetToolTip( "Click to fold or unfold this group" );
       header->SetCursor( StdCursor::PointingHand );
-      header->OnClick( (Button::click_event_handler)&LaunchpadInterface::e_HeaderClick, *this );
+      header->OnMousePress( (Control::mouse_button_event_handler)&DockerInterface::e_HeaderPress, *this );
       B.headers.push_back( header );
       B.groupNames.push_back( group.name );
       if ( gi > 0 )
@@ -371,7 +379,7 @@ void LaunchpadInterface::BuildBody()
 
       Control* line = new Control( B.control );
       B.controls.emplace_back( line );
-      line->SetScaledFixedHeight( 1 );
+      line->SetScaledFixedHeight( 2 );
       line->SetStyleSheet( "background-color: rgba(47,125,255,0.55);" );
       B.sizer.Add( *line );
       B.sizer.AddSpacing( 2 );
@@ -397,9 +405,9 @@ void LaunchpadInterface::BuildBody()
          }
          b->SetStyleSheet( ScaledStyleSheet( TileStyle() ) );
          b->SetToolTip( ( tool.isProcess ? "Opens the process " : "Runs the script " ) + tool.name );
-         b->SetScaledFixedHeight( 32 );
+         b->SetScaledFixedHeight( 42 );
          b->SetScaledMinWidth( TILE_WIDTH );
-         b->OnClick( (Button::click_event_handler)&LaunchpadInterface::e_TileClick, *this );
+         b->OnClick( (Button::click_event_handler)&DockerInterface::e_TileClick, *this );
          boxSizer->Add( *b );
 
          Tile tile;
@@ -427,7 +435,7 @@ void LaunchpadInterface::BuildBody()
 
    if ( m_groups.empty() )
       m_gui->Empty_Label.SetText( File::Exists( PanelFilePath() )
-            ? "Your launchpad is empty. Click the gear to choose your tools."
+            ? "Your docker is empty. Click the gear to choose your tools."
             : "Welcome! Click the gear to choose your tools and groups." );
    m_gui->Empty_Label.SetVisible( count == 0 );
 
@@ -438,8 +446,8 @@ void LaunchpadInterface::BuildBody()
    EnableUpdates();
    AdjustToContents();
 
-   // Test report, only when the LIBERTY_LAUNCHPAD_TEST environment variable is set.
-   if ( ::getenv( "LIBERTY_LAUNCHPAD_TEST" ) != nullptr )
+   // Test report, only when the LIBERTY_DOCKER_TEST environment variable is set.
+   if ( ::getenv( "LIBERTY_DOCKER_TEST" ) != nullptr )
    {
       Console console;
       console.WriteLn( String().Format( "<end><cbr>LLTEST: groups=%d tiles=%d size=%dx%d visible=%d",
@@ -464,7 +472,7 @@ void LaunchpadInterface::BuildBody()
    }
 }
 
-void LaunchpadInterface::UpdateHeaders()
+void DockerInterface::UpdateHeaders()
 {
    if ( !m_body )
       return;
@@ -473,12 +481,16 @@ void LaunchpadInterface::UpdateHeaders()
    {
       bool folded = IsCollapsed( B.groupNames[gi] );
       int n = int( m_groups[gi].tools.size() );
-      B.headers[gi]->SetText( String( folded ? L"\u25B8  " : L"\u25BE  " ) + B.groupNames[gi]
-                              + String().Format( "   (%d)", n ) );
+      String name = B.groupNames[gi];
+      name.ReplaceString( "&", "&amp;" );
+      name.ReplaceString( "<", "&lt;" );
+      B.headers[gi]->SetText( "<span style='font-size:12pt; font-weight:bold; color:#2f7dff'>"
+                              + String( folded ? L"\u25B8&nbsp;&nbsp;" : L"\u25BE&nbsp;&nbsp;" ) + name
+                              + String().Format( "</span><span style='font-size:10pt; color:#8a8a8a'>&nbsp;&nbsp;&nbsp;(%d)</span>", n ) );
    }
 }
 
-bool LaunchpadInterface::IsCollapsed( const String& group ) const
+bool DockerInterface::IsCollapsed( const String& group ) const
 {
    for ( const String& g : m_collapsed )
       if ( g == group )
@@ -486,7 +498,7 @@ bool LaunchpadInterface::IsCollapsed( const String& group ) const
    return false;
 }
 
-void LaunchpadInterface::SetCollapsed( const String& group, bool collapsed )
+void DockerInterface::SetCollapsed( const String& group, bool collapsed )
 {
    for ( auto i = m_collapsed.begin(); i != m_collapsed.end(); ++i )
       if ( *i == group )
@@ -498,7 +510,7 @@ void LaunchpadInterface::SetCollapsed( const String& group, bool collapsed )
       m_collapsed.push_back( group );
 }
 
-void LaunchpadInterface::ApplyFilter()
+void DockerInterface::ApplyFilter()
 {
    if ( !m_body || m_gui == nullptr )
       return;
@@ -520,7 +532,7 @@ void LaunchpadInterface::ApplyFilter()
    }
 }
 
-void LaunchpadInterface::LaunchTool( const Tool& tool )
+void DockerInterface::LaunchTool( const Tool& tool )
 {
    try
    {
@@ -528,14 +540,14 @@ void LaunchpadInterface::LaunchTool( const Tool& tool )
       {
          pcl::Process P( IsoString( tool.id ) );
          if ( !P.Launch() )
-            Console().WarningLn( "<end><cbr>Liberty Launchpad: could not open " + tool.name );
+            Console().WarningLn( "<end><cbr>Liberty Docker: could not open " + tool.name );
       }
       else
       {
          if ( !File::Exists( tool.id ) )
          {
             MessageBox( "The script '" + tool.name + "' was not found:\n" + tool.id,
-                        "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+                        "Liberty Docker", StdIcon::Warning, StdButton::Ok ).Execute();
             return;
          }
          Console().ExecuteScript( tool.id );
@@ -543,14 +555,14 @@ void LaunchpadInterface::LaunchTool( const Tool& tool )
    }
    catch ( ... )
    {
-      Console().WarningLn( "<end><cbr>Liberty Launchpad: '" + tool.name + "' is not installed any more. "
+      Console().WarningLn( "<end><cbr>Liberty Docker: '" + tool.name + "' is not installed any more. "
                            "Open the Manager (gear button) to tidy your groups." );
    }
 }
 
 // ----------------------------------------------------------------------------
 
-void LaunchpadInterface::e_TileClick( Button& sender, bool )
+void DockerInterface::e_TileClick( Button& sender, bool )
 {
    Trace( "e_TileClick begin" );
    try
@@ -574,9 +586,9 @@ void LaunchpadInterface::e_TileClick( Button& sender, bool )
    Trace( "e_TileClick end" );
 }
 
-void LaunchpadInterface::e_HeaderClick( Button& sender, bool )
+void DockerInterface::e_HeaderPress( Control& sender, const pcl::Point&, int, unsigned, unsigned )
 {
-   Trace( "e_HeaderClick begin" );
+   Trace( "e_HeaderPress begin" );
    try
    {
       if ( !m_body )
@@ -595,12 +607,12 @@ void LaunchpadInterface::e_HeaderClick( Button& sender, bool )
    }
    catch ( ... )
    {
-      Trace( "e_HeaderClick: error caught" );
+      Trace( "e_HeaderPress: error caught" );
    }
-   Trace( "e_HeaderClick end" );
+   Trace( "e_HeaderPress end" );
 }
 
-void LaunchpadInterface::e_ToolClick( Button& sender, bool )
+void DockerInterface::e_ToolClick( Button& sender, bool )
 {
    Trace( "e_ToolClick begin" );
    try
@@ -612,9 +624,9 @@ void LaunchpadInterface::e_ToolClick( Button& sender, bool )
          String path = ManagerScriptPath();
          if ( !File::Exists( path ) )
          {
-            MessageBox( "The Launchpad Manager script was not found. Install Liberty Launchpad from "
+            MessageBox( "The Docker Manager script was not found. Install Liberty Docker from "
                         "Resources > Updates (see the GitHub page Liberty-PixInsight-Tools).",
-                        "Liberty Launchpad", StdIcon::Warning, StdButton::Ok ).Execute();
+                        "Liberty Docker", StdIcon::Warning, StdButton::Ok ).Execute();
             return;
          }
          m_busy = true;
@@ -642,7 +654,7 @@ void LaunchpadInterface::e_ToolClick( Button& sender, bool )
    Trace( "e_ToolClick end" );
 }
 
-void LaunchpadInterface::e_FindUpdated( Edit&, const String& )
+void DockerInterface::e_FindUpdated( Edit&, const String& )
 {
    Trace( "e_FindUpdated begin" );
    try
@@ -656,7 +668,7 @@ void LaunchpadInterface::e_FindUpdated( Edit&, const String& )
    Trace( "e_FindUpdated end" );
 }
 
-void LaunchpadInterface::e_OpenAtStartClick( Button& sender, bool checked )
+void DockerInterface::e_OpenAtStartClick( Button& sender, bool checked )
 {
    Trace( "e_OpenAtStartClick begin" );
    try
@@ -671,7 +683,7 @@ void LaunchpadInterface::e_OpenAtStartClick( Button& sender, bool checked )
    Trace( "e_OpenAtStartClick end" );
 }
 
-void LaunchpadInterface::e_WatchTimer( Timer& )
+void DockerInterface::e_WatchTimer( Timer& )
 {
    Trace( "e_WatchTimer begin" );
    try
@@ -706,40 +718,46 @@ void LaunchpadInterface::e_WatchTimer( Timer& )
 
 // ----------------------------------------------------------------------------
 
-LaunchpadInterface::GUIData::GUIData( LaunchpadInterface& w )
+DockerInterface::GUIData::GUIData( DockerInterface& w )
 {
    Title_Label.EnableRichText();
-   Title_Label.SetText( "<span style='font-size:11pt; font-weight:bold; color:#2f7dff'>LIBERTY</span>"
-                        "<span style='font-size:11pt; font-weight:bold; color:#e8283a'> &#9733;</span>"
-                        "<span style='font-size:11pt;'> Launchpad</span>" );
+   Title_Label.SetText( "<span style='font-size:14pt; font-weight:bold; color:#2f7dff'>LIBERTY</span>"
+                        "<span style='font-size:14pt; font-weight:bold; color:#e8283a'> &#9733;</span>"
+                        "<span style='font-size:14pt;'> Docker</span>" );
 
    Refresh_ToolButton.SetText( String( L"\u21BB" ) );
-   Refresh_ToolButton.SetToolTip( "Reload your groups" );
-   Refresh_ToolButton.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_ToolClick, w );
+   Refresh_ToolButton.SetToolTip( "Reload: shows your latest groups again (nothing is removed)" );
+   Refresh_ToolButton.SetStyleSheet( w.ScaledStyleSheet( TopButtonStyle() ) );
+   Refresh_ToolButton.SetScaledFixedSize( 38, 38 );
+   Refresh_ToolButton.OnClick( (Button::click_event_handler)&DockerInterface::e_ToolClick, w );
 
    Manager_ToolButton.SetText( String( L"\u2699" ) );
-   Manager_ToolButton.SetToolTip( "Manager: choose the tools and groups in this box" );
-   Manager_ToolButton.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_ToolClick, w );
+   Manager_ToolButton.SetToolTip( "Settings: choose the tools and groups in this box" );
+   Manager_ToolButton.SetStyleSheet( w.ScaledStyleSheet( TopButtonStyle() ) );
+   Manager_ToolButton.SetScaledFixedSize( 38, 38 );
+   Manager_ToolButton.OnClick( (Button::click_event_handler)&DockerInterface::e_ToolClick, w );
 
-   Top_Sizer.SetSpacing( 4 );
+   Top_Sizer.SetSpacing( 6 );
    Top_Sizer.Add( Title_Label );
    Top_Sizer.AddStretch();
    Top_Sizer.Add( Refresh_ToolButton );
    Top_Sizer.Add( Manager_ToolButton );
 
    Find_Edit.SetToolTip( "Type to find a tool" );
-   Find_Edit.OnTextUpdated( (Edit::text_event_handler)&LaunchpadInterface::e_FindUpdated, w );
+   Find_Edit.SetStyleSheet( w.ScaledStyleSheet( "QLineEdit { font-size: 11pt; padding: 4px; }" ) );
+   Find_Edit.OnTextUpdated( (Edit::text_event_handler)&DockerInterface::e_FindUpdated, w );
 
    Empty_Label.EnableWordWrapping();
    Empty_Label.SetScaledMinWidth( TILE_WIDTH );
    Empty_Label.Hide();
 
    OpenAtStart_CheckBox.SetText( "Open when PixInsight starts" );
+   OpenAtStart_CheckBox.SetStyleSheet( w.ScaledStyleSheet( "QCheckBox { font-size: 10pt; }" ) );
    OpenAtStart_CheckBox.SetChecked( w.m_openAtStart );
-   OpenAtStart_CheckBox.OnClick( (Button::click_event_handler)&LaunchpadInterface::e_OpenAtStartClick, w );
+   OpenAtStart_CheckBox.OnClick( (Button::click_event_handler)&DockerInterface::e_OpenAtStartClick, w );
 
-   Global_Sizer.SetMargin( 8 );
-   Global_Sizer.SetSpacing( 6 );
+   Global_Sizer.SetMargin( 10 );
+   Global_Sizer.SetSpacing( 8 );
    Global_Sizer.Add( Top_Sizer );
    Global_Sizer.Add( Find_Edit );
    // index 2: the groups (BuildBody inserts them here)
@@ -751,7 +769,7 @@ LaunchpadInterface::GUIData::GUIData( LaunchpadInterface& w )
 
    Watch_Timer.SetInterval( 2 );
    Watch_Timer.SetPeriodic( true );
-   Watch_Timer.OnTimer( (Timer::timer_event_handler)&LaunchpadInterface::e_WatchTimer, w );
+   Watch_Timer.OnTimer( (Timer::timer_event_handler)&DockerInterface::e_WatchTimer, w );
    Watch_Timer.Start();
 }
 

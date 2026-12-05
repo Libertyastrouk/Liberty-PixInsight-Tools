@@ -1,12 +1,12 @@
-// Liberty Launchpad module - free and open source (MIT)
+// Liberty Docker module - free and open source (MIT)
 // https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 //
 // The side panel: your groups of processes and scripts as neat tiles in one
-// box. The groups come from launchpad.lpd, written by the Launchpad Manager
+// box. The groups come from docker.lpd, written by the Docker Manager
 // script, so changes made there show up here by themselves.
 
-#ifndef __LaunchpadInterface_h
-#define __LaunchpadInterface_h
+#ifndef __DockerInterface_h
+#define __DockerInterface_h
 
 #include <pcl/CheckBox.h>
 #include <pcl/Edit.h>
@@ -21,17 +21,17 @@
 #include <memory>
 #include <vector>
 
-#include "LaunchpadInstance.h"
+#include "DockerInstance.h"
 
 namespace pcl
 {
 
-class LaunchpadInterface : public ProcessInterface
+class DockerInterface : public ProcessInterface
 {
 public:
 
-   LaunchpadInterface();
-   virtual ~LaunchpadInterface();
+   DockerInterface();
+   virtual ~DockerInterface();
 
    IsoString Id() const override;
    MetaProcess* Process() const override;
@@ -84,14 +84,14 @@ private:
       std::vector<std::unique_ptr<Control>>     controls;
       std::vector<std::unique_ptr<pcl::Sizer>>  sizers;
       std::vector<Tile>                         tiles;
-      std::vector<PushButton*>                  headers;
+      std::vector<Label*>                       headers;
       std::vector<Control*>                     groupBoxes;
       std::vector<String>                       groupNames;
    };
 
    struct GUIData
    {
-      GUIData( LaunchpadInterface& );
+      GUIData( DockerInterface& );
 
       VerticalSizer     Global_Sizer;
          HorizontalSizer   Top_Sizer;
@@ -116,7 +116,7 @@ private:
    bool                    m_busy = false;
    std::vector<String>     m_collapsed;
    Timer*                  m_startupTimer = nullptr;
-   LaunchpadInstance       m_instance;
+   DockerInstance       m_instance;
 
    static String DataDir();
    static String PanelFilePath();
@@ -130,7 +130,7 @@ private:
    void LaunchTool( const Tool& );
 
    void e_TileClick( Button& sender, bool checked );
-   void e_HeaderClick( Button& sender, bool checked );
+   void e_HeaderPress( Control& sender, const pcl::Point& pos, int button, unsigned buttons, unsigned modifiers );
    void e_ToolClick( Button& sender, bool checked );
    void e_FindUpdated( Edit& sender, const String& text );
    void e_OpenAtStartClick( Button& sender, bool checked );
@@ -141,9 +141,9 @@ private:
 };
 
 PCL_BEGIN_LOCAL
-extern LaunchpadInterface* TheLaunchpadInterface;
+extern DockerInterface* TheDockerInterface;
 PCL_END_LOCAL
 
 } // pcl
 
-#endif   // __LaunchpadInterface_h
+#endif   // __DockerInterface_h

@@ -1,8 +1,8 @@
-// Liberty Launchpad module - the box icon, built into the module.
-#ifndef __LaunchpadIcon_h
-#define __LaunchpadIcon_h
+// Liberty Docker module - the box icon, built into the module.
+#ifndef __DockerIcon_h
+#define __DockerIcon_h
 
-static const char* LAUNCHPAD_ICON_SVG =
+static const char* DOCKER_ICON_SVG =
    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\">\n"
    "  <defs>\n"
    "    <linearGradient id=\"bg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n"

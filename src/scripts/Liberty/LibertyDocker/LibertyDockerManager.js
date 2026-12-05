@@ -1,18 +1,18 @@
 // ----------------------------------------------------------------------------
-// Liberty Launchpad Manager - choose the tools and groups on your launchpad
+// Liberty Docker Manager - choose the tools and groups on your docker
 // Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#feature-id    LibertyLaunchpadManager : Liberty > Launchpad Manager
-#feature-icon  LibertyLaunchpad.svg
-#feature-info  Choose which processes and scripts go on your Liberty Launchpad, \
+#feature-id    LibertyDockerManager : Liberty > Docker Manager
+#feature-icon  LibertyDocker.svg
+#feature-info  Choose which processes and scripts go on your Liberty Docker, \
                sort them into groups, and place them as icons down the side of \
                the workspace.
 
 #engine v8
 
 
-#include "LibertyLaunchpadCore.jsh"
+#include "LibertyDockerCore.jsh"
 
 "use strict";
 
@@ -71,9 +71,9 @@ class ManagerDialog extends Dialog
    super();
    let self = this;
    this.cfg = JSON.parse( JSON.stringify( cfg ) );
-   this.windowTitle = "Liberty Launchpad Manager";
+   this.windowTitle = "Liberty Docker Manager";
 
-   console.writeln( "<end><cbr>Liberty Launchpad: looking for processes and scripts..." );
+   console.writeln( "<end><cbr>Liberty Docker: looking for processes and scripts..." );
    this.available = LL.allProcesses().concat( LL.allScripts() );
 
    // ---- left: everything installed
@@ -117,7 +117,7 @@ class ManagerDialog extends Dialog
    left.add( this.availableTree, 100 );
    left.add( addButton );
 
-   // ---- right: the launchpad
+   // ---- right: the docker
    this.padTree = new TreeBox( this );
    this.padTree.numberOfColumns = 1;
    this.padTree.headerVisible = false;
@@ -143,7 +143,7 @@ class ManagerDialog extends Dialog
    let right = new VerticalSizer;
    right.spacing = 6;
    let rightTitle = new Label( this );
-   rightTitle.text = "Your launchpad";
+   rightTitle.text = "Your docker";
    right.add( rightTitle );
    right.add( this.padTree, 100 );
    right.add( groupButtons );
@@ -158,7 +158,7 @@ class ManagerDialog extends Dialog
    this.iconsCheck.text = "Put my processes as icons down the side of the workspace";
    this.iconsCheck.checked = this.cfg.icons.enabled;
    this.iconsCheck.toolTip = "One icon per process, group by group. Double-click an icon to open that process. " +
-                             "Scripts are not put on the workspace: open them from the Liberty Launchpad window, " +
+                             "Scripts are not put on the workspace: open them from the Liberty Docker window, " +
                              "where one click starts them. Saving adds icons for new processes; to take an icon " +
                              "away, right-click it and choose Delete.";
 
@@ -207,10 +207,10 @@ class ManagerDialog extends Dialog
       let shortcutRow = new HorizontalSizer;
       shortcutRow.spacing = 6;
       let shortcutInfo = new Label( this );
-      shortcutInfo.text = "A desktop shortcut starts PixInsight with your launchpad icons already there.";
+      shortcutInfo.text = "A desktop shortcut starts PixInsight with your docker icons already there.";
       shortcutRow.add( shortcutInfo );
       shortcutRow.addStretch();
-      shortcutRow.add( button( "Make desktop shortcut", "Creates 'PixInsight (Liberty Launchpad)' on your desktop",
+      shortcutRow.add( button( "Make desktop shortcut", "Creates 'PixInsight (Liberty Docker)' on your desktop",
                                function () { self.makeShortcut(); } ) );
       iconBox.sizer.add( shortcutRow );
    }
@@ -219,13 +219,13 @@ class ManagerDialog extends Dialog
    let saveButton = new PushButton( this );
    saveButton.text = "Save";
    saveButton.defaultButton = true;
-   saveButton.toolTip = "Saves your launchpad and updates the workspace icons";
+   saveButton.toolTip = "Saves your docker and updates the workspace icons";
    saveButton.onClick = function () { self.collect(); self.ok(); };
    let cancelButton = new PushButton( this );
    cancelButton.text = "Cancel";
    cancelButton.onClick = function () { self.cancel(); };
    let version = new Label( this );
-   version.text = "Liberty Launchpad " + LL.VERSION + " - free and open source";
+   version.text = "Liberty Docker " + LL.VERSION + " - free and open source";
    let bottom = new HorizontalSizer;
    bottom.spacing = 6;
    bottom.add( version );
@@ -385,7 +385,7 @@ class ManagerDialog extends Dialog
          if ( group.tools.length > 0 )
          {
             let mb = new MessageBox( "Remove the group '" + group.name + "' and its " + group.tools.length + " tools?",
-                                     "Liberty Launchpad", StdIcon.Question, StdButton.Yes, StdButton.No );
+                                     "Liberty Docker", StdIcon.Question, StdButton.Yes, StdButton.No );
             if ( mb.execute() != StdButton.Yes )
                return;
          }
@@ -449,10 +449,10 @@ class ManagerDialog extends Dialog
    {
       self.collect();
       let ok = LL.makeDesktopShortcut();
-      new MessageBox( ok ? "Made 'PixInsight (Liberty Launchpad)' on your desktop. Start PixInsight with it " +
-                           "(or pin it to the taskbar) and your launchpad icons are there every time."
+      new MessageBox( ok ? "Made 'PixInsight (Liberty Docker)' on your desktop. Start PixInsight with it " +
+                           "(or pin it to the taskbar) and your docker icons are there every time."
                          : "Sorry, the desktop shortcut could not be made.",
-                      "Liberty Launchpad", ok ? StdIcon.Information : StdIcon.Warning, StdButton.Ok ).execute();
+                      "Liberty Docker", ok ? StdIcon.Information : StdIcon.Warning, StdButton.Ok ).execute();
    };
 
    this.fillAvailable();
@@ -472,7 +472,7 @@ function main()
    LL.writeStartupFile();
    if ( scp.length > 0 )
       LL.sendToPixInsight( scp );
-   console.writeln( "<end><cbr>Liberty Launchpad: saved " + newCfg.groups.length + " group(s)" +
+   console.writeln( "<end><cbr>Liberty Docker: saved " + newCfg.groups.length + " group(s)" +
                     ( scp.length > 0 ? ", adding " + LL.lastAddedCount + " icon(s) to the workspace." : "." ) );
 }
 

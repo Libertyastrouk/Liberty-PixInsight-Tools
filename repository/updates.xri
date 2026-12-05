@@ -4,17 +4,18 @@
       <p>Liberty PixInsight Tools - free and open source scripts for PixInsight.</p>
    </description>
    <platform os="all" arch="noarch" version="1.9.0:1.9.99">
-      <package fileName="LibertyLaunchpad-1.1.0.tar.gz" sha1="a6d87f8ad696648f15280b0a19dbb4de9d34cb71" type="script" releaseDate="20261205">
+      <package fileName="LibertyDocker-1.2.0.tar.gz" sha1="f788cf24d6bab31f924c26fac874e3a7de21f582" type="script" releaseDate="20261205">
          <title>
-            Liberty Launchpad 1.1.0
+            Liberty Docker 1.2.0 (was Liberty Launchpad)
          </title>
          <remove>
+            src/scripts/Liberty/LibertyDocker/
             src/scripts/Liberty/LibertyLaunchpad/
          </remove>
          <description>
-            <p>Liberty Launchpad 1.1.0: your favourite processes and scripts in your own groups, one click away.</p>
-            <p>After installing, open Script &gt; Liberty &gt; Launchpad Manager to choose your tools.
-               Script &gt; Liberty &gt; Liberty Launchpad opens them.</p>
+            <p>Liberty Docker 1.2.0: your favourite processes and scripts in your own groups, one click away.</p>
+            <p>After installing, open Script &gt; Liberty &gt; Docker Manager to choose your tools.
+               Script &gt; Liberty &gt; Liberty Docker opens them.</p>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>

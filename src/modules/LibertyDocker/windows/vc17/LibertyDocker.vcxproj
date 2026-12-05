@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liberty Launchpad module (Windows/vc17). Adapted from the PCL Sandbox project. -->
+<!-- Liberty Docker module (Windows/vc17). Adapted from the PCL Sandbox project. -->
 <Project DefaultTargets="Build" ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Release|x64">
@@ -44,8 +44,8 @@
     <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(Platform)\$(Configuration)\</IntDir>
     <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(PCLBINDIR64)\</OutDir>
     <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(Platform)\$(Configuration)\</IntDir>
-    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">LibertyLaunchpad-pxm</TargetName>
-    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">LibertyLaunchpad-pxm</TargetName>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">LibertyDocker-pxm</TargetName>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">LibertyDocker-pxm</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <Midl>
@@ -77,7 +77,7 @@
     </ClCompile>
     <Link>
       <AdditionalDependencies>PCL-pxi.lib;lz4-pxi.lib;zstd-pxi.lib;zlib-pxi.lib;lcms-pxi.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;userenv.lib;imm32.lib;shlwapi.lib;ws2_32.lib;wldap32.lib;mscms.lib;winmm.lib;crypt32.lib;secur32.lib;normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <OutputFile>$(PCLBINDIR64)\LibertyLaunchpad-pxm.dll</OutputFile>
+      <OutputFile>$(PCLBINDIR64)\LibertyDocker-pxm.dll</OutputFile>
       <AdditionalLibraryDirectories>$(PCLLIBDIR64);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile></ModuleDefinitionFile>
       <DelayLoadDLLs>%(DelayLoadDLLs)</DelayLoadDLLs>
@@ -113,7 +113,7 @@
     </ClCompile>
     <Link>
       <AdditionalDependencies>PCL-pxi.lib;lz4-pxi.lib;zstd-pxi.lib;zlib-pxi.lib;lcms-pxi.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;userenv.lib;imm32.lib;shlwapi.lib;ws2_32.lib;wldap32.lib;mscms.lib;winmm.lib;crypt32.lib;secur32.lib;normaliz.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <OutputFile>$(PCLBINDIR64)\LibertyLaunchpad-pxm.dll</OutputFile>
+      <OutputFile>$(PCLBINDIR64)\LibertyDocker-pxm.dll</OutputFile>
       <AdditionalLibraryDirectories>$(PCLLIBDIR64);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile></ModuleDefinitionFile>
       <SubSystem>Windows</SubSystem>
@@ -124,15 +124,15 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\LibertyLaunchpadModule.cpp"/>
-    <ClCompile Include="..\..\LaunchpadProcess.cpp"/>
-    <ClCompile Include="..\..\LaunchpadInstance.cpp"/>
-    <ClCompile Include="..\..\LaunchpadInterface.cpp"/>
-    <ClInclude Include="..\..\LibertyLaunchpadModule.h"/>
-    <ClInclude Include="..\..\LaunchpadProcess.h"/>
-    <ClInclude Include="..\..\LaunchpadInstance.h"/>
-    <ClInclude Include="..\..\LaunchpadInterface.h"/>
-    <ClInclude Include="..\..\LaunchpadIcon.h"/>
+    <ClCompile Include="..\..\LibertyDockerModule.cpp"/>
+    <ClCompile Include="..\..\DockerProcess.cpp"/>
+    <ClCompile Include="..\..\DockerInstance.cpp"/>
+    <ClCompile Include="..\..\DockerInterface.cpp"/>
+    <ClInclude Include="..\..\LibertyDockerModule.h"/>
+    <ClInclude Include="..\..\DockerProcess.h"/>
+    <ClInclude Include="..\..\DockerInstance.h"/>
+    <ClInclude Include="..\..\DockerInterface.h"/>
+    <ClInclude Include="..\..\DockerIcon.h"/>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets"/>
   <ImportGroup Label="ExtensionTargets">

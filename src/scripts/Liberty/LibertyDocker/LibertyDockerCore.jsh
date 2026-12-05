@@ -1,17 +1,17 @@
 // ----------------------------------------------------------------------------
-// Liberty Launchpad - shared code
+// Liberty Docker - shared code
 // Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#ifndef __LIBERTY_LAUNCHPAD_CORE_JSH
-#define __LIBERTY_LAUNCHPAD_CORE_JSH
+#ifndef __LIBERTY_DOCKER_CORE_JSH
+#define __LIBERTY_DOCKER_CORE_JSH
 
 var LL = {};
 
-LL.VERSION = "1.1.0";
-LL.TITLE = "Liberty Launchpad";
+LL.VERSION = "1.2.0";
+LL.TITLE = "Liberty Docker";
 
-// Processes that are not useful on a launchpad.
+// Processes that are not useful on a docker.
 LL.SKIP_PROCESSES = { UnknownProcess: 1, NoOperation: 1, Script: 1 };
 
 // ---------------------------------------------------------------- files ----
@@ -24,8 +24,8 @@ LL.isWindows = function ()
 
 LL.dataDir = function ()
 {
-   let dir = LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyLaunchpad"
-                            : File.homeDirectory + "/.LibertyLaunchpad";
+   let dir = LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyDocker"
+                            : File.homeDirectory + "/.LibertyDocker";
    if ( !File.directoryExists( dir ) )
       File.createDirectory( dir, true );
    return dir;
@@ -66,7 +66,21 @@ LL.defaultConfig = function ()
 
 LL.configPath = function ()
 {
-   return LL.dataDir() + "/launchpad.json";
+   let path = LL.dataDir() + "/docker.json";
+   // Liberty Docker was called Liberty Launchpad before 1.2.0: bring the
+   // saved groups across the first time.
+   if ( !File.exists( path ) )
+   {
+      let old = ( LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyLaunchpad"
+                                 : File.homeDirectory + "/.LibertyLaunchpad" ) + "/launchpad.json";
+      try
+      {
+         if ( File.exists( old ) )
+            LL.writeText( path, File.readTextFile( old ) );
+      }
+      catch ( e ) {}
+   }
+   return path;
 };
 
 LL.loadConfig = function ()
@@ -117,19 +131,19 @@ LL.saveConfig = function ( cfg )
    }
 };
 
-// A plain text copy of the groups for the Liberty Launchpad side panel
+// A plain text copy of the groups for the Liberty Docker side panel
 // (the C++ module), which cannot read JSON. One item per line, fields split
 // by tabs:  M <manager script>  |  G <group>  |  P <id> <name> <icon>  |  S <path> <name> <icon>
 LL.panelPath = function ()
 {
-   return LL.dataDir() + "/launchpad.lpd";
+   return LL.dataDir() + "/docker.lpd";
 };
 
 LL.writePanelFile = function ( cfg )
 {
    const TAB = String.fromCharCode( 9 );
    let clean = function ( s ) { return String( s ).replace( /[\t\r\n]/g, " " ); };
-   let lines = [ "LPD" + TAB + "1", "M" + TAB + clean( LL.scriptDir() + "/LibertyLaunchpadManager.js" ) ];
+   let lines = [ "LPD" + TAB + "1", "M" + TAB + clean( LL.scriptDir() + "/LibertyDockerManager.js" ) ];
    for ( let g = 0; g < cfg.groups.length; ++g )
    {
       let group = cfg.groups[g];
@@ -415,7 +429,7 @@ LL.xmlEscape = function ( s )
    return String( s ).replace( /&/g, "&amp;" ).replace( /</g, "&lt;" ).replace( />/g, "&gt;" ).replace( /"/g, "&quot;" );
 };
 
-// Builds two icon files: the whole launchpad (loaded when PixInsight starts
+// Builds two icon files: the whole docker (loaded when PixInsight starts
 // from the desktop shortcut) and just the icons that are not on the workspace
 // yet (loaded straight away). PixInsight cannot delete icons from a script, so
 // icons already on the workspace stay where they are. Returns the command file
@@ -470,7 +484,7 @@ LL.writeIconFiles = function ( cfg )
    {
       let group = cfg.groups[g];
       // Only processes go on the workspace: a double-click opens them. Scripts
-      // stay in the Launchpad window, where one click starts them.
+      // stay in the Docker window, where one click starts them.
       let processes = group.tools.filter( function ( tool ) { return tool.kind == "process" && LL.toolAvailable( tool ); } );
       if ( processes.length == 0 )
          continue;
@@ -488,15 +502,15 @@ LL.writeIconFiles = function ( cfg )
              '<xpsm version="1.0" xmlns="http://www.pixinsight.com/xpsm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.pixinsight.com/xpsm http://pixinsight.com/xpsm/xpsm-1.0.xsd">\n' +
              items.join( "\n" ) + ( items.length ? "\n" : "" ) + '</xpsm>\n';
    }
-   LL.writeText( dir + "/LibertyLaunchpad.xpsm", xpsm( all ) );
-   LL.writeText( dir + "/LibertyLaunchpadAdd.xpsm", xpsm( add ) );
-   let scpPath = dir + "/LibertyLaunchpad.scp";
-   LL.writeText( scpPath, 'open "' + dir + '/LibertyLaunchpadAdd.xpsm"\n' );
+   LL.writeText( dir + "/LibertyDocker.xpsm", xpsm( all ) );
+   LL.writeText( dir + "/LibertyDockerAdd.xpsm", xpsm( add ) );
+   let scpPath = dir + "/LibertyDocker.scp";
+   LL.writeText( scpPath, 'open "' + dir + '/LibertyDockerAdd.xpsm"\n' );
 
    if ( ic.enabled )
    {
       // Icons that are still on the workspace stay "ours" even if they were
-      // taken off the launchpad, so they are never renamed into a clash.
+      // taken off the docker, so they are never renamed into a clash.
       let keep = ids.slice();
       for ( let id in ours )
          if ( existing[id] && keep.indexOf( id ) < 0 )
@@ -514,12 +528,12 @@ LL.writeIconFiles = function ( cfg )
 LL.writeStartupFile = function ()
 {
    let dir = LL.dataDir();
-   let path = dir + "/LibertyLaunchpadStartup.scp";
-   LL.writeText( path, 'open "' + dir + '/LibertyLaunchpad.xpsm"\n' );
+   let path = dir + "/LibertyDockerStartup.scp";
+   LL.writeText( path, 'open "' + dir + '/LibertyDocker.xpsm"\n' );
    return path;
 };
 
-// Windows: a desktop shortcut that starts PixInsight with the launchpad icons.
+// Windows: a desktop shortcut that starts PixInsight with the docker icons.
 LL.makeDesktopShortcut = function ()
 {
    if ( !LL.isWindows() )
@@ -528,7 +542,7 @@ LL.makeDesktopShortcut = function ()
    let exe = File.unixPathToWindows( LL.exePath() );
    let ps = LL.dataDir() + "/make_shortcut.ps1";
    LL.writeText( ps,
-      "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\\PixInsight (Liberty Launchpad).lnk')\r\n" +
+      "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\\PixInsight (Liberty Docker).lnk')\r\n" +
       "$s.TargetPath = '" + exe.replace( /'/g, "''" ) + "'\r\n" +
       "$s.Arguments = '\"-r=" + startup.replace( /'/g, "''" ) + "\"'\r\n" +
       "$s.WorkingDirectory = '" + File.unixPathToWindows( File.extractDirectory( LL.exePath() ) ).replace( /'/g, "''" ) + "'\r\n" +
@@ -540,4 +554,4 @@ LL.makeDesktopShortcut = function ()
    return p.exitCode == 0;
 };
 
-#endif // __LIBERTY_LAUNCHPAD_CORE_JSH
+#endif // __LIBERTY_DOCKER_CORE_JSH

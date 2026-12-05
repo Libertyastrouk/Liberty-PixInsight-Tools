@@ -1,19 +1,19 @@
-// Liberty Launchpad module - free and open source (MIT)
+// Liberty Docker module - free and open source (MIT)
 // https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 
-#ifndef __LibertyLaunchpadModule_h
-#define __LibertyLaunchpadModule_h
+#ifndef __LibertyDockerModule_h
+#define __LibertyDockerModule_h
 
 #include <pcl/MetaModule.h>
 
 namespace pcl
 {
 
-class LibertyLaunchpadModule : public MetaModule
+class LibertyDockerModule : public MetaModule
 {
 public:
 
-   LibertyLaunchpadModule();
+   LibertyDockerModule();
 
    const char* Version() const override;
    IsoString Name() const override;

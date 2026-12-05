@@ -1,16 +1,16 @@
 // ----------------------------------------------------------------------------
-// Liberty Launchpad - your favourite processes and scripts, one click away
+// Liberty Docker - your favourite processes and scripts, one click away
 // Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#feature-id    LibertyLaunchpad : Liberty > Liberty Launchpad
-#feature-icon  LibertyLaunchpad.svg
+#feature-id    LibertyDocker : Liberty > Liberty Docker
+#feature-icon  LibertyDocker.svg
 #feature-info  Opens your chosen PixInsight processes and scripts, sorted into \
-               your own groups. Use Launchpad Manager to choose them.
+               your own groups. Use Docker Manager to choose them.
 
 #engine v8
 
-#include "LibertyLaunchpadCore.jsh"
+#include "LibertyDockerCore.jsh"
 
 "use strict";
 
@@ -21,7 +21,7 @@ const LL_TILE_CSS =
    "QPushButton:hover { background: rgba(47,125,255,0.28); border: 1px solid " + LL_BLUE + "; }" +
    "QPushButton:pressed { background: rgba(47,125,255,0.45); }";
 
-class LaunchpadDialog extends Dialog
+class DockerDialog extends Dialog
 {
    constructor( cfg )
    {
@@ -40,7 +40,7 @@ class LaunchpadDialog extends Dialog
    title.useRichText = true;
    title.text = "<span style='font-size:13pt; font-weight:bold; color:" + LL_BLUE + "'>LIBERTY</span>" +
                 "<span style='font-size:13pt; font-weight:bold; color:#e8283a'> &#9733;</span>" +
-                "<span style='font-size:13pt;'> Launchpad</span>";
+                "<span style='font-size:13pt;'> Docker</span>";
 
    this.search = new Edit( this );
    this.search.toolTip = "Type to find a tool";
@@ -134,14 +134,14 @@ class LaunchpadDialog extends Dialog
    if ( count == 0 )
    {
       let hint = new Label( this );
-      hint.text = "Your launchpad is empty. Click Manager to choose your tools.";
+      hint.text = "Your docker is empty. Click Manager to choose your tools.";
       body.add( hint );
    }
 
    // ---- bottom bar
    this.managerButton = new PushButton( this );
    this.managerButton.text = "Manager...";
-   this.managerButton.toolTip = "Choose the tools and groups on your launchpad";
+   this.managerButton.toolTip = "Choose the tools and groups on your docker";
    this.managerButton.onClick = function () { self.openManager = true; self.ok(); };
 
    let closeButton = new PushButton( this );
@@ -150,7 +150,7 @@ class LaunchpadDialog extends Dialog
 
    let version = new Label( this );
    version.useRichText = true;
-   version.text = "<span style='color:gray'>Liberty Launchpad " + LL.VERSION + " &middot; free</span>";
+   version.text = "<span style='color:gray'>Liberty Docker " + LL.VERSION + " &middot; free</span>";
 
    let bottom = new HorizontalSizer;
    bottom.spacing = 6;
@@ -182,11 +182,11 @@ class LaunchpadDialog extends Dialog
 function main()
 {
    let cfg = LL.loadConfig();
-   let dlg = new LaunchpadDialog( cfg );
+   let dlg = new DockerDialog( cfg );
    dlg.execute();
    if ( dlg.openManager )
    {
-      LL.sendToPixInsight( LL.scriptDir() + "/LibertyLaunchpadManager.js" );
+      LL.sendToPixInsight( LL.scriptDir() + "/LibertyDockerManager.js" );
       return;
    }
    if ( dlg.chosen )
