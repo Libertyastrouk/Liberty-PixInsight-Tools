@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.0.0";
+LL.VERSION = "1.0.1";
 LL.TITLE = "Liberty Launchpad";
 
 // Processes that are not useful on a launchpad.
@@ -58,7 +58,7 @@ LL.defaultConfig = function ()
             { kind: "process", id: "CurvesTransformation", name: "CurvesTransformation" },
             { kind: "process", id: "ScreenTransferFunction", name: "ScreenTransferFunction" } ] }
       ],
-      icons: { enabled: true, x: 24, y: 24, rowStep: 56, groupGap: 28, columnStep: 190, perColumn: 14 },
+      icons: { enabled: true, x: 24, y: 24, rowStep: 40, groupGap: 28, columnStep: 190, perColumn: 14 },
       lastIconIds: [],
       iconMap: {}
    };
@@ -131,7 +131,9 @@ LL.allProcesses = function ()
    for ( let i = 0; i < names.length; ++i )
    {
       let n = names[i];
-      if ( LL.SKIP_PROCESSES[n] )
+      // Process objects are named with a capital letter; reading the other
+      // globals would only print "deprecated" warnings.
+      if ( !/^[A-Z]/.test( n ) || LL.SKIP_PROCESSES[n] )
          continue;
       if ( !LL.processExists( n ) )
          continue;
@@ -161,7 +163,7 @@ LL.allScripts = function ()
 {
    let root = CoreApplication.srcDirPath + "/scripts";
    let files = [];
-   try { files = searchDirectory( root + "/*.js", true ); } catch ( e ) {}
+   try { files = File.searchDirectory( root + "/*.js", true ); } catch ( e ) {}
    let list = [];
    let seen = {};
    for ( let i = 0; i < files.length; ++i )
@@ -329,7 +331,7 @@ LL.writeIconFiles = function ( cfg )
          y += ic.groupGap;
       // Group heading: double-click it to open the Launchpad window.
       place( "group:" + group.name, group.name,
-             '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( launcherPath ) + '"/></instance>' );
+             '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( launcherPath ) + '"/><parameter id="md5sum" value=""/></instance>' );
       for ( let t = 0; t < group.tools.length; ++t )
       {
          let tool = group.tools[t];
@@ -340,7 +342,7 @@ LL.writeIconFiles = function ( cfg )
             place( key, tool.name, '   <instance class="' + tool.id + '" id="%ID%"/>' );
          else
             place( key, tool.name,
-                   '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( tool.id ) + '"/></instance>' );
+                   '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( tool.id ) + '"/><parameter id="md5sum" value=""/></instance>' );
       }
    }
    function xpsm( items )

@@ -3,7 +3,7 @@
 // Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#feature-id    Launchpad Manager : Liberty > Launchpad Manager
+#feature-id    LibertyLaunchpadManager : Liberty > Launchpad Manager
 #feature-info  Choose which processes and scripts go on your Liberty Launchpad, \
                sort them into groups, and place them as icons down the side of \
                the workspace.
@@ -45,7 +45,7 @@ class NameDialog extends Dialog
    this.sizer.add( this.edit );
    this.sizer.add( buttons );
    this.adjustToContents();
-   this.onShow = function () { self.edit.focus(); self.edit.selectAll(); };
+   this.onShow = function () { self.edit.hasFocus = true; self.edit.selectAll(); };
    }
 }
 

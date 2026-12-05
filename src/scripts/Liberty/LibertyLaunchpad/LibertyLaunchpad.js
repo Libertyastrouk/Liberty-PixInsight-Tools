@@ -3,7 +3,7 @@
 // Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#feature-id    Liberty Launchpad : Liberty > Liberty Launchpad
+#feature-id    LibertyLaunchpad : Liberty > Liberty Launchpad
 #feature-info  Opens your chosen PixInsight processes and scripts, sorted into \
                your own groups. Use Launchpad Manager to choose them.
 
@@ -130,7 +130,7 @@ class LaunchpadDialog extends Dialog
          self.buttons[i].button.visible = q.length == 0 || self.buttons[i].name.indexOf( q ) >= 0;
    };
 
-   this.onShow = function () { self.search.focus(); };
+   this.onShow = function () { self.search.hasFocus = true; };
    }
 }
 
