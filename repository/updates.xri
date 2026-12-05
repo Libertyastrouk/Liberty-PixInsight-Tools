@@ -4,28 +4,29 @@
       <p>Liberty PixInsight Tools - free and open source tools for PixInsight by Liberty Astro.</p>
    </description>
    <platform os="all" arch="noarch" version="1.9.0:1.9.99">
-      <package fileName="LibertyTools-1.3.0.tar.gz" sha1="bcd4835f1e9b0fe305a67fc7225b16183d66fb94" type="script" releaseDate="20261205">
+      <package fileName="LibertyTools-1.3.1.tar.gz" sha1="6cbc9934c643ffd10eaee5b3236e1d0c8cd4860b" type="script" releaseDate="20261205">
          <title>
-            Liberty Tools 1.3.0
+            Liberty Tools 1.3.1
          </title>
          <remove>
             src/scripts/Liberty/LibertyBeforeAfter/
             src/scripts/Liberty/LibertyCommon/
             src/scripts/Liberty/LibertyDocker/
+            src/scripts/Liberty/LibertyPrep/
             src/scripts/Liberty/LibertyRecipes/
-            src/scripts/Liberty/LibertySeestarPrep/
             src/scripts/Liberty/LibertySessionReport/
             src/scripts/Liberty/LibertySignature/
             src/scripts/Liberty/LibertyLaunchpad/
+            src/scripts/Liberty/LibertySeestarPrep/
          </remove>
          <description>
-            <p>Liberty Tools 1.3.0, all under Script &gt; Liberty:</p>
+            <p>Liberty Tools 1.3.1, all under Script &gt; Liberty:</p>
             <ul>
                <li>Docker Manager - your favourite processes, scripts and recipes in your own groups.</li>
                <li>Signature - your name, logo and session details on a finished picture, saved for the web.</li>
                <li>Recipes - record the steps you did on one picture and replay them on the next.</li>
                <li>Before and After - side-by-side or split comparisons with labels.</li>
-               <li>Seestar Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
+               <li>Liberty Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
                <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
             </ul>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>

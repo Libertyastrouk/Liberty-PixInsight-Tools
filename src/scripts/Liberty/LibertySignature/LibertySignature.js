@@ -317,6 +317,7 @@ class SignatureDialog extends Dialog
 
 function main()
 {
+   LC.hideConsole();
    if ( LC.openViews().length == 0 )
       return LC.message( "Open your finished picture first, then run Signature again.", "Liberty Signature", true );
    let d = new SignatureDialog;

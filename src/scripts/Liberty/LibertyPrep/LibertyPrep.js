@@ -1,11 +1,11 @@
 // ----------------------------------------------------------------------------
-// Liberty Seestar Prep - one click to tidy a Seestar (or any smart telescope) stack
+// Liberty Prep - one click to tidy a fresh stack (smart telescope or any camera)
 // Free and open source (MIT). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
 // ----------------------------------------------------------------------------
 
-#feature-id    LibertySeestarPrep : Liberty > Seestar Prep
-#feature-icon  LibertySeestarPrep.svg
-#feature-info  One click to tidy a stack from a Seestar or other smart telescope: \
+#feature-id    LibertyPrep : Liberty > Liberty Prep
+#feature-icon  LibertyPrep.svg
+#feature-info  One click to tidy a fresh stack from a smart telescope or any camera: \
                crops the black edges, removes the gradient, balances the colour, \
                takes out the green tint and gives a good starting stretch.
 
@@ -15,7 +15,7 @@
 
 "use strict";
 
-var SP_TOOL = "SeestarPrep";
+var SP_TOOL = "Prep";
 var SP_STRENGTH = [ [ "Gentle", 0.15 ], [ "Normal", 0.22 ], [ "Bright", 0.30 ] ];
 var SP_DEFAULTS = { copy: true, crop: true, gradient: true, colour: true, green: true, greenAmount: 70,
                     stretch: true, strength: 1 };
@@ -163,17 +163,17 @@ function spRun( view, o )
    return { view: target, log: log };
 }
 
-class SeestarPrepDialog extends Dialog
+class PrepDialog extends Dialog
 {
    constructor()
    {
    super();
    let self = this;
    this.s = LC.loadSettings( SP_TOOL, SP_DEFAULTS );
-   this.windowTitle = "Liberty Seestar Prep";
+   this.windowTitle = "Liberty Prep";
 
-   let head = LC.heading( this, "Seestar Prep",
-      "Tidies a fresh stack from a Seestar or other smart telescope. Every step can be undone with Undo." );
+   let head = LC.heading( this, "Prep",
+      "Tidies a fresh stack from a smart telescope or any camera. Every step can be undone with Undo." );
 
    this.viewList = LC.viewCombo( this );
 
@@ -237,7 +237,7 @@ class SeestarPrepDialog extends Dialog
       LC.saveSettings( SP_TOOL, this.s );
       let v = this.viewList.selectedView();
       if ( !v )
-         return LC.message( "Open your stack first.", "Seestar Prep", true );
+         return LC.message( "Open your stack first.", "Liberty Prep", true );
       this.cursor = new Cursor( StdCursor.Wait );
       let r;
       try { r = spRun( v, this.s ); }
@@ -251,9 +251,10 @@ class SeestarPrepDialog extends Dialog
 
 function main()
 {
+   LC.hideConsole();
    if ( LC.openViews().length == 0 )
-      return LC.message( "Open your Seestar stack first, then run Seestar Prep again.", "Seestar Prep", true );
-   new SeestarPrepDialog().execute();
+      return LC.message( "Open your stack first, then run Liberty Prep again.", "Liberty Prep", true );
+   new PrepDialog().execute();
 }
 
 if ( typeof LIBERTY_TEST === "undefined" )

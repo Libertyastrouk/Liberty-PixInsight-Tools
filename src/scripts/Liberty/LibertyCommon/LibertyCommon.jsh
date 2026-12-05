@@ -8,7 +8,7 @@
 
 var LC = {};
 
-LC.VERSION = "1.3.0";
+LC.VERSION = "1.3.1";
 LC.WEBSITE = "https://github.com/Libertyastrouk/Liberty-PixInsight-Tools";
 LC.BLUE = 0xff2f7dff;
 LC.RED = 0xffe8283a;
@@ -506,6 +506,13 @@ LC.sessionLine = function ( info )
 };
 
 // ----------------------------------------------------------- dialog bits ----
+
+// PixInsight opens its text console when a script starts; it covers the
+// pictures, so the Liberty tools put it away again.
+LC.hideConsole = function ()
+{
+   try { console.hide(); } catch ( e ) {}
+};
 
 LC.heading = function ( parent, title, subtitle )
 {

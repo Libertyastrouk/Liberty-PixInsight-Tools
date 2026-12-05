@@ -38,7 +38,7 @@ function srEntriesFromFolder( dir, recursive )
       if ( i % 25 == 0 )
       {
          console.writeln( "Session Report: reading " + ( i + 1 ) + " of " + files.length );
-         processEvents();
+         CoreApplication.processEvents();
       }
       let kw = LC.readFileKeywords( f );
       if ( kw )
@@ -198,7 +198,7 @@ class SessionReportDialog extends Dialog
 
 function main()
 {
-   console.show();
+   LC.hideConsole();
    let d = new SessionReportDialog;
    d.execute();
 }

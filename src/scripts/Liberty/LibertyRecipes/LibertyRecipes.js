@@ -114,7 +114,7 @@ RC.apply = function ( recipe, view )
       {
          log.push( ( i + 1 ) + ". " + s.id + "  FAILED: " + e );
       }
-      processEvents();
+      CoreApplication.processEvents();
    } );
    return log;
 };
@@ -345,6 +345,7 @@ class RecipesDialog extends Dialog
 
 function main()
 {
+   LC.hideConsole();
    // Started from a Docker button: replay that recipe on the active picture straight away.
    if ( typeof LIBERTY_RECIPE_RUN !== "undefined" )
    {

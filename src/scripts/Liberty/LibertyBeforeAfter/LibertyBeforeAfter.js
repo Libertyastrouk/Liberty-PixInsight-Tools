@@ -272,6 +272,7 @@ class BeforeAfterDialog extends Dialog
 
 function main()
 {
+   LC.hideConsole();
    if ( LC.openViews().length == 0 )
       return LC.message( "Open your two pictures first (your stack and your finished image).", "Before and After", true );
    new BeforeAfterDialog().execute();

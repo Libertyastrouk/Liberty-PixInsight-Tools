@@ -8,7 +8,7 @@ Free and open-source tools for [PixInsight](https://pixinsight.com/) by Liberty 
 | **Signature** | Puts your name, logo and an info line (target, total exposure, telescope, camera, date) on a copy of your finished picture, and saves it at the right size for Facebook, Instagram, Astrobin or YouTube. |
 | **Recipes** | Records the steps you did on one picture and replays them on the next picture, or on every open picture, with one click. Recipes can go on the Docker as buttons. |
 | **Before and After** | Makes a side-by-side, top-and-bottom or split comparison of your stack and your finished picture, with labels. A dark (unstretched) stack is brightened so it can be seen. |
-| **Seestar Prep** | One click to tidy a stack from a Seestar or other smart telescope: crops the black edges, removes the gradient, balances the colour, takes out the green tint and gives a good starting stretch. Works on a copy, and every step can be undone. |
+| **Liberty Prep** | One click to tidy a fresh stack from a smart telescope or any camera: crops the black edges, removes the gradient, balances the colour, takes out the green tint and gives a good starting stretch. Works on a copy, and every step can be undone. |
 | **Session Report** | Reads your stack or a folder of light frames and writes the target, total exposure, frames per filter, dates, telescope, camera and image scale, ready to paste into a post. |
 
 None of the tools change your original picture unless you ask them to.

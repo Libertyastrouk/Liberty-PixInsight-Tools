@@ -62,7 +62,7 @@ def build_package():
 def main():
     REPO.mkdir(exist_ok=True)
     name, sha1 = build_package()
-    removes = '\n'.join(f'            src/scripts/Liberty/{t}/' for t in TOOLS + ['LibertyLaunchpad'])
+    removes = '\n'.join(f'            src/scripts/Liberty/{t}/' for t in TOOLS + ['LibertyLaunchpad', 'LibertySeestarPrep'])
     xri = f'''<?xml version="1.0" encoding="UTF-8"?>
 <xri version="1.0">
    <description>
@@ -83,7 +83,7 @@ def main():
                <li>Signature - your name, logo and session details on a finished picture, saved for the web.</li>
                <li>Recipes - record the steps you did on one picture and replay them on the next.</li>
                <li>Before and After - side-by-side or split comparisons with labels.</li>
-               <li>Seestar Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
+               <li>Liberty Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
                <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
             </ul>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>

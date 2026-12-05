@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.3.0";
+LL.VERSION = "1.3.1";
 LL.TITLE = "Liberty Docker";
 
 // Processes that are not useful on a docker.
