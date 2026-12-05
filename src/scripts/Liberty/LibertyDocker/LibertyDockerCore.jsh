@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.2.1";
+LL.VERSION = "1.3.0";
 LL.TITLE = "Liberty Docker";
 
 // Processes that are not useful on a docker.
@@ -223,6 +223,10 @@ LL.allScripts = function ()
    let root = CoreApplication.srcDirPath + "/scripts";
    let files = [];
    try { files = File.searchDirectory( root + "/*.js", true ); } catch ( e ) {}
+   // Recipes made with Liberty Recipes (one small script per recipe).
+   let recipes = ( LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyTools"
+                                  : File.homeDirectory + "/.LibertyTools" ) + "/Recipes";
+   try { if ( File.directoryExists( recipes ) ) files = files.concat( File.searchDirectory( recipes + "/*.js", false ) ); } catch ( e ) {}
    let list = [];
    let seen = {};
    for ( let i = 0; i < files.length; ++i )

@@ -1,6 +1,17 @@
 # Liberty PixInsight Tools
 
-Free and open-source tools for [PixInsight](https://pixinsight.com/).
+Free and open-source tools for [PixInsight](https://pixinsight.com/) by Liberty Astro. Add one repository and you get them all (see [Install](#install)). Everything is under **Script > Liberty**.
+
+| Tool | What it does |
+|---|---|
+| **Docker Manager** | Your favourite processes, scripts and recipes in your own groups, one click away. |
+| **Signature** | Puts your name, logo and an info line (target, total exposure, telescope, camera, date) on a copy of your finished picture, and saves it at the right size for Facebook, Instagram, Astrobin or YouTube. |
+| **Recipes** | Records the steps you did on one picture and replays them on the next picture, or on every open picture, with one click. Recipes can go on the Docker as buttons. |
+| **Before and After** | Makes a side-by-side, top-and-bottom or split comparison of your stack and your finished picture, with labels. A dark (unstretched) stack is brightened so it can be seen. |
+| **Seestar Prep** | One click to tidy a stack from a Seestar or other smart telescope: crops the black edges, removes the gradient, balances the colour, takes out the green tint and gives a good starting stretch. Works on a copy, and every step can be undone. |
+| **Session Report** | Reads your stack or a folder of light frames and writes the target, total exposure, frames per filter, dates, telescope, camera and image scale, ready to paste into a post. |
+
+None of the tools change your original picture unless you ask them to.
 
 ## Liberty Docker
 
@@ -18,7 +29,7 @@ A C++ module, in `src/modules/LibertyDocker`, shows your groups in a box that st
 
 PixInsight only loads modules signed by a Certified PixInsight Developer, so the side panel will be added to the update repository once its signing certificate is issued. Developers can build it from source with PCL and Visual C++ 2022.
 
-### Install
+## Install
 
 1. In PixInsight, open **Resources > Updates > Manage Repositories** and click **Add**.
 2. Enter this address, including the `/` at the end:
@@ -34,6 +45,7 @@ PixInsight only loads modules signed by a Certified PixInsight Developer, so the
 * PixInsight does not let scripts delete process icons. When you save, the Manager adds icons only for tools that are not on the workspace yet. To remove an icon, right-click it and choose Delete.
 * Blink, Statistics and NetworkService can only be opened from the Process menu, so they are not listed.
 * Your docker is saved in `%LOCALAPPDATA%\LibertyDocker` on Windows, or in `~/.LibertyDocker` on macOS and Linux.
+* The other tools keep their settings and your recipes in `%LOCALAPPDATA%\LibertyTools` on Windows, or in `~/.LibertyTools` on macOS and Linux.
 
 ## Licence
 

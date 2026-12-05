@@ -1,7 +1,7 @@
 """Builds the PixInsight update repository in repository/.
 
 Run:  py -3 tools/build_repository.py
-Makes repository/LibertyDocker-<version>.tar.gz and repository/updates.xri.
+Makes repository/LibertyTools-<version>.tar.gz (every Liberty script) and repository/updates.xri.
 PixInsight users add this address in Resources > Updates > Manage Repositories:
     https://raw.githubusercontent.com/Libertyastrouk/Liberty-PixInsight-Tools/main/repository/
 """
@@ -13,35 +13,46 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'src' / 'scripts' / 'Liberty' / 'LibertyDocker'
+LIBERTY = ROOT / 'src' / 'scripts' / 'Liberty'
 REPO = ROOT / 'repository'
 
-core = (SRC / 'LibertyDockerCore.jsh').read_text(encoding='utf-8')
-VERSION = re.search(r'LL\.VERSION = "([^"]+)"', core).group(1)
+common = (LIBERTY / 'LibertyCommon' / 'LibertyCommon.jsh').read_text(encoding='utf-8')
+VERSION = re.search(r'LC\.VERSION = "([^"]+)"', common).group(1)
+docker = (LIBERTY / 'LibertyDocker' / 'LibertyDockerCore.jsh').read_text(encoding='utf-8')
+assert re.search(r'LL\.VERSION = "([^"]+)"', docker).group(1) == VERSION, 'LL.VERSION and LC.VERSION differ'
 TODAY = datetime.date.today().strftime('%Y%m%d')
+
+# Every folder under src/scripts/Liberty is one tool.
+TOOLS = sorted(d.name for d in LIBERTY.iterdir() if d.is_dir())
+
+
+def add_dir(tar, name):
+    info = tarfile.TarInfo(name + '/')
+    info.type = tarfile.DIRTYPE
+    info.mode = 0o755
+    info.mtime = 0
+    tar.addfile(info)
 
 
 def build_package():
-    name = f'LibertyDocker-{VERSION}.tar.gz'
+    name = f'LibertyTools-{VERSION}.tar.gz'
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w:gz', format=tarfile.USTAR_FORMAT) as tar:
-        for folder in ('src', 'src/scripts', 'src/scripts/Liberty', 'src/scripts/Liberty/LibertyDocker'):
-            info = tarfile.TarInfo(folder + '/')
-            info.type = tarfile.DIRTYPE
-            info.mode = 0o755
-            info.mtime = 0
-            tar.addfile(info)
-        for f in sorted(SRC.iterdir()):
-            if f.suffix not in ('.js', '.jsh', '.xsgn', '.svg'):
-                continue
-            data = f.read_bytes()
-            info = tarfile.TarInfo('src/scripts/Liberty/LibertyDocker/' + f.name)
-            info.size = len(data)
-            info.mode = 0o644
-            info.mtime = 0
-            tar.addfile(info, io.BytesIO(data))
+        for folder in ('src', 'src/scripts', 'src/scripts/Liberty'):
+            add_dir(tar, folder)
+        for tool in TOOLS:
+            add_dir(tar, f'src/scripts/Liberty/{tool}')
+            for f in sorted((LIBERTY / tool).iterdir()):
+                if f.suffix not in ('.js', '.jsh', '.xsgn', '.svg'):
+                    continue
+                data = f.read_bytes()
+                info = tarfile.TarInfo(f'src/scripts/Liberty/{tool}/{f.name}')
+                info.size = len(data)
+                info.mode = 0o644
+                info.mtime = 0
+                tar.addfile(info, io.BytesIO(data))
     data = buf.getvalue()
-    for old in REPO.glob('LibertyDocker-*.tar.gz'):
+    for old in list(REPO.glob('LibertyTools-*.tar.gz')) + list(REPO.glob('LibertyDocker-*.tar.gz')):
         if old.name != name:
             old.unlink()
     (REPO / name).write_bytes(data)
@@ -51,24 +62,30 @@ def build_package():
 def main():
     REPO.mkdir(exist_ok=True)
     name, sha1 = build_package()
+    removes = '\n'.join(f'            src/scripts/Liberty/{t}/' for t in TOOLS + ['LibertyLaunchpad'])
     xri = f'''<?xml version="1.0" encoding="UTF-8"?>
 <xri version="1.0">
    <description>
-      <p>Liberty PixInsight Tools - free and open source scripts for PixInsight.</p>
+      <p>Liberty PixInsight Tools - free and open source tools for PixInsight by Liberty Astro.</p>
    </description>
    <platform os="all" arch="noarch" version="1.9.0:1.9.99">
       <package fileName="{name}" sha1="{sha1}" type="script" releaseDate="{TODAY}">
          <title>
-            Liberty Docker {VERSION} (was Liberty Launchpad)
+            Liberty Tools {VERSION}
          </title>
          <remove>
-            src/scripts/Liberty/LibertyDocker/
-            src/scripts/Liberty/LibertyLaunchpad/
+{removes}
          </remove>
          <description>
-            <p>Liberty Docker {VERSION}: your favourite processes and scripts in your own groups, one click away.</p>
-            <p>After installing, open Script &gt; Liberty &gt; Docker Manager to choose your tools.
-               Script &gt; Liberty &gt; Liberty Docker opens them.</p>
+            <p>Liberty Tools {VERSION}, all under Script &gt; Liberty:</p>
+            <ul>
+               <li>Docker Manager - your favourite processes, scripts and recipes in your own groups.</li>
+               <li>Signature - your name, logo and session details on a finished picture, saved for the web.</li>
+               <li>Recipes - record the steps you did on one picture and replay them on the next.</li>
+               <li>Before and After - side-by-side or split comparisons with labels.</li>
+               <li>Seestar Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
+               <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
+            </ul>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>
@@ -76,7 +93,7 @@ def main():
 </xri>
 '''
     (REPO / 'updates.xri').write_text(xri, encoding='utf-8', newline='\n')
-    print(f'built {name} sha1={sha1}')
+    print(f'built {name} sha1={sha1} tools={TOOLS}')
 
 
 if __name__ == '__main__':

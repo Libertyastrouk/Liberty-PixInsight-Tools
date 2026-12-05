@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xri version="1.0">
    <description>
-      <p>Liberty PixInsight Tools - free and open source scripts for PixInsight.</p>
+      <p>Liberty PixInsight Tools - free and open source tools for PixInsight by Liberty Astro.</p>
    </description>
    <platform os="all" arch="noarch" version="1.9.0:1.9.99">
-      <package fileName="LibertyDocker-1.2.1.tar.gz" sha1="91a07106c5c95068140dd4e37d994ac81d468105" type="script" releaseDate="20261205">
+      <package fileName="LibertyTools-1.3.0.tar.gz" sha1="bcd4835f1e9b0fe305a67fc7225b16183d66fb94" type="script" releaseDate="20261205">
          <title>
-            Liberty Docker 1.2.1 (was Liberty Launchpad)
+            Liberty Tools 1.3.0
          </title>
          <remove>
+            src/scripts/Liberty/LibertyBeforeAfter/
+            src/scripts/Liberty/LibertyCommon/
             src/scripts/Liberty/LibertyDocker/
+            src/scripts/Liberty/LibertyRecipes/
+            src/scripts/Liberty/LibertySeestarPrep/
+            src/scripts/Liberty/LibertySessionReport/
+            src/scripts/Liberty/LibertySignature/
             src/scripts/Liberty/LibertyLaunchpad/
          </remove>
          <description>
-            <p>Liberty Docker 1.2.1: your favourite processes and scripts in your own groups, one click away.</p>
-            <p>After installing, open Script &gt; Liberty &gt; Docker Manager to choose your tools.
-               Script &gt; Liberty &gt; Liberty Docker opens them.</p>
+            <p>Liberty Tools 1.3.0, all under Script &gt; Liberty:</p>
+            <ul>
+               <li>Docker Manager - your favourite processes, scripts and recipes in your own groups.</li>
+               <li>Signature - your name, logo and session details on a finished picture, saved for the web.</li>
+               <li>Recipes - record the steps you did on one picture and replay them on the next.</li>
+               <li>Before and After - side-by-side or split comparisons with labels.</li>
+               <li>Seestar Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
+               <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
+            </ul>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>
