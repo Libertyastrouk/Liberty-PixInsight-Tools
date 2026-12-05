@@ -1,0 +1,404 @@
+// ----------------------------------------------------------------------------
+// Liberty Launchpad - shared code
+// Free and open source. https://github.com/Libertyastrouk/Liberty-PixInsight-Tools
+// ----------------------------------------------------------------------------
+
+#ifndef __LIBERTY_LAUNCHPAD_CORE_JSH
+#define __LIBERTY_LAUNCHPAD_CORE_JSH
+
+var LL = {};
+
+LL.VERSION = "1.0.0";
+LL.TITLE = "Liberty Launchpad";
+
+// Processes that are not useful on a launchpad.
+LL.SKIP_PROCESSES = { UnknownProcess: 1, NoOperation: 1, Script: 1 };
+
+// ---------------------------------------------------------------- files ----
+
+LL.isWindows = function ()
+{
+   return CoreApplication.platform == "MSWINDOWS" || CoreApplication.platform == "Windows" ||
+          File.homeDirectory.indexOf( ":" ) == 1;
+};
+
+LL.dataDir = function ()
+{
+   let dir = LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyLaunchpad"
+                            : File.homeDirectory + "/.LibertyLaunchpad";
+   if ( !File.directoryExists( dir ) )
+      File.createDirectory( dir, true );
+   return dir;
+};
+
+LL.writeText = function ( path, text )
+{
+   let f = new File;
+   f.createForWriting( path );
+   f.outText( text );
+   f.close();
+};
+
+LL.scriptDir = function ()
+{
+   let f = #__FILE__;
+   return File.extractDrive( f ) + File.extractDirectory( f );
+};
+
+// --------------------------------------------------------------- config ----
+
+LL.defaultConfig = function ()
+{
+   return {
+      version: 1,
+      groups: [
+         { name: "Main", tools: [
+            { kind: "process", id: "PixelMath", name: "PixelMath" },
+            { kind: "process", id: "HistogramTransformation", name: "HistogramTransformation" },
+            { kind: "process", id: "CurvesTransformation", name: "CurvesTransformation" },
+            { kind: "process", id: "ScreenTransferFunction", name: "ScreenTransferFunction" } ] }
+      ],
+      icons: { enabled: true, x: 24, y: 24, rowStep: 56, groupGap: 28, columnStep: 190, perColumn: 14 },
+      lastIconIds: [],
+      iconMap: {}
+   };
+};
+
+LL.configPath = function ()
+{
+   return LL.dataDir() + "/launchpad.json";
+};
+
+LL.loadConfig = function ()
+{
+   let def = LL.defaultConfig();
+   try
+   {
+      if ( File.exists( LL.configPath() ) )
+      {
+         let cfg = JSON.parse( File.readTextFile( LL.configPath() ) );
+         if ( cfg && cfg.groups instanceof Array )
+         {
+            if ( !cfg.icons )
+               cfg.icons = def.icons;
+            for ( let k in def.icons )
+               if ( cfg.icons[k] === undefined )
+                  cfg.icons[k] = def.icons[k];
+            if ( !( cfg.lastIconIds instanceof Array ) )
+               cfg.lastIconIds = [];
+            return cfg;
+         }
+      }
+   }
+   catch ( e )
+   {
+      console.warningln( "<end><cbr>" + LL.TITLE + ": could not read the settings file, starting fresh: " + e );
+   }
+   return def;
+};
+
+LL.saveConfig = function ( cfg )
+{
+   LL.writeText( LL.configPath(), JSON.stringify( cfg, null, 2 ) );
+};
+
+// ---------------------------------------------------------------- tools ----
+
+LL.global = function ()
+{
+   return ( function () { return this; } )() || globalThis;
+};
+
+LL.processExists = function ( id )
+{
+   try
+   {
+      let f = LL.global()[id];
+      return typeof f === "function" && f.prototype instanceof ProcessInstance;
+   }
+   catch ( e )
+   {
+      return false;
+   }
+};
+
+// Every installed process: [{kind, id, name, category}]
+LL.allProcesses = function ()
+{
+   let g = LL.global();
+   let names = Object.getOwnPropertyNames( g );
+   let list = [];
+   for ( let i = 0; i < names.length; ++i )
+   {
+      let n = names[i];
+      if ( LL.SKIP_PROCESSES[n] )
+         continue;
+      if ( !LL.processExists( n ) )
+         continue;
+      let cat = "Other";
+      try
+      {
+         let P = new g[n];
+         // Interface-only processes (Blink, Statistics...) cannot be opened
+         // or made into icons from a script.
+         P.canLaunchInterface();
+         let c = P.processCategory();
+         if ( c && c.length > 0 )
+            cat = c.split( "," )[0].trim();
+      }
+      catch ( e )
+      {
+         continue;
+      }
+      list.push( { kind: "process", id: n, name: n, category: cat } );
+   }
+   list.sort( function ( a, b ) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; } );
+   return list;
+};
+
+// Every featured script in the installation: [{kind, id (file path), name, category}]
+LL.allScripts = function ()
+{
+   let root = CoreApplication.srcDirPath + "/scripts";
+   let files = [];
+   try { files = searchDirectory( root + "/*.js", true ); } catch ( e ) {}
+   let list = [];
+   let seen = {};
+   for ( let i = 0; i < files.length; ++i )
+   {
+      let path = files[i];
+      let text;
+      try { text = File.readTextFile( path ); } catch ( e ) { continue; }
+      let m = /^[ \t]*#feature-id[ \t]+(.+)$/m.exec( text.substring( 0, 20000 ) );
+      if ( !m )
+         continue;
+      // Forms: "Name : Menu > Sub | Other > Sub"  or  "Menu > Sub > Name"
+      let spec = m[1].trim();
+      let name, menu;
+      let colon = spec.indexOf( ":" );
+      if ( colon > 0 && spec.indexOf( ">" ) > colon )
+      {
+         name = spec.substring( 0, colon ).trim();
+         menu = spec.substring( colon + 1 ).split( "|" )[0].trim();
+      }
+      else
+      {
+         let parts = spec.split( "|" )[0].split( ">" );
+         name = parts[parts.length - 1].trim();
+         menu = spec.split( "|" )[0].trim();
+      }
+      let category = menu.split( ">" )[0].trim() || "Scripts";
+      if ( seen[path] )
+         continue;
+      seen[path] = true;
+      list.push( { kind: "script", id: path, name: name, category: category } );
+   }
+   list.sort( function ( a, b ) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; } );
+   return list;
+};
+
+LL.toolKey = function ( t )
+{
+   return t.kind + ":" + t.id;
+};
+
+LL.toolAvailable = function ( t )
+{
+   if ( t.kind != "process" )
+      return File.exists( t.id );
+   if ( !LL.processExists( t.id ) )
+      return false;
+   try
+   {
+      ( new ( LL.global()[t.id] ) ).canLaunchInterface();
+      return true;
+   }
+   catch ( e )
+   {
+      return false;
+   }
+};
+
+// ------------------------------------------------------------ launching ----
+
+LL.exePath = function ()
+{
+   return CoreApplication.filePath;
+};
+
+// Ask the running PixInsight to run a script or command file once the
+// current script has finished.
+LL.sendToPixInsight = function ( path )
+{
+   return ExternalProcess.startDetached( LL.exePath(), ["-x=" + path] ) > 0;
+};
+
+// Call this after the dialog has closed.
+LL.launch = function ( t )
+{
+   if ( !LL.toolAvailable( t ) )
+   {
+      console.warningln( "<end><cbr>" + LL.TITLE + ": '" + t.name + "' is not installed any more." );
+      return false;
+   }
+   if ( t.kind == "process" )
+   {
+      let P = new ( LL.global()[t.id] );
+      if ( P.canLaunchInterface() )
+         return P.launchInterface();
+      return P.launch();
+   }
+   return LL.sendToPixInsight( t.id );
+};
+
+// ---------------------------------------------------------- process icons ----
+
+LL.iconId = function ( name, taken )
+{
+   let id = name.replace( /[^A-Za-z0-9_]/g, "_" );
+   if ( !/^[A-Za-z_]/.test( id ) )
+      id = "_" + id;
+   let base = id;
+   for ( let n = 2; taken[id]; ++n )
+      id = base + "_" + n;
+   taken[id] = true;
+   return id;
+};
+
+LL.xmlEscape = function ( s )
+{
+   return String( s ).replace( /&/g, "&amp;" ).replace( /</g, "&lt;" ).replace( />/g, "&gt;" ).replace( /"/g, "&quot;" );
+};
+
+// Builds two icon files: the whole launchpad (loaded when PixInsight starts
+// from the desktop shortcut) and just the icons that are not on the workspace
+// yet (loaded straight away). PixInsight cannot delete icons from a script, so
+// icons already on the workspace stay where they are. Returns the command file
+// path, or "" when there is nothing to load.
+LL.writeIconFiles = function ( cfg )
+{
+   let dir = LL.dataDir();
+   let existing = {};
+   let current = ProcessInstance.icons();
+   for ( let i = 0; i < current.length; ++i )
+      existing[current[i]] = true;
+   let ours = {};
+   for ( let i = 0; i < cfg.lastIconIds.length; ++i )
+      ours[cfg.lastIconIds[i]] = true;
+   // Icon names the user is already using for their own icons.
+   let taken = {};
+   for ( let id in existing )
+      if ( !ours[id] )
+         taken[id] = true;
+   if ( !cfg.iconMap || typeof cfg.iconMap != "object" )
+      cfg.iconMap = {};
+   let newMap = {};
+
+   let launcherPath = LL.scriptDir() + "/LibertyLaunchpad.js";
+   let ic = cfg.icons;
+   let all = [], add = [], ids = [];
+   let x = ic.x, y = ic.y, inColumn = 0, n = 0;
+   function place( key, name, instXml )
+   {
+      let id = cfg.iconMap[key];
+      if ( !id || taken[id] )
+         id = LL.iconId( name, taken );
+      else
+         taken[id] = true;
+      newMap[key] = id;
+      if ( inColumn >= ic.perColumn )
+      {
+         x += ic.columnStep;
+         y = ic.y;
+         inColumn = 0;
+      }
+      let inst = "LL_instance_" + ( ++n );
+      let lines = instXml.replace( "%ID%", inst ) + "\n" +
+                  '   <icon id="' + id + '" instance="' + inst + '" xpos="' + Math.round( x ) + '" ypos="' + Math.round( y ) + '" workspace="Workspace01"/>';
+      all.push( lines );
+      if ( !( existing[id] && ours[id] ) )
+         add.push( lines );
+      ids.push( id );
+      y += ic.rowStep;
+      ++inColumn;
+   }
+   for ( let g = 0; g < cfg.groups.length; ++g )
+   {
+      let group = cfg.groups[g];
+      if ( g > 0 && inColumn > 0 )
+         y += ic.groupGap;
+      // Group heading: double-click it to open the Launchpad window.
+      place( "group:" + group.name, group.name,
+             '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( launcherPath ) + '"/></instance>' );
+      for ( let t = 0; t < group.tools.length; ++t )
+      {
+         let tool = group.tools[t];
+         if ( !LL.toolAvailable( tool ) )
+            continue;
+         let key = group.name + "/" + LL.toolKey( tool );
+         if ( tool.kind == "process" )
+            place( key, tool.name, '   <instance class="' + tool.id + '" id="%ID%"/>' );
+         else
+            place( key, tool.name,
+                   '   <instance class="Script" id="%ID%"><parameter id="filePath" value="' + LL.xmlEscape( tool.id ) + '"/></instance>' );
+      }
+   }
+   function xpsm( items )
+   {
+      return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+             '<xpsm version="1.0" xmlns="http://www.pixinsight.com/xpsm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.pixinsight.com/xpsm http://pixinsight.com/xpsm/xpsm-1.0.xsd">\n' +
+             items.join( "\n" ) + ( items.length ? "\n" : "" ) + '</xpsm>\n';
+   }
+   LL.writeText( dir + "/LibertyLaunchpad.xpsm", xpsm( all ) );
+   LL.writeText( dir + "/LibertyLaunchpadAdd.xpsm", xpsm( add ) );
+   let scpPath = dir + "/LibertyLaunchpad.scp";
+   LL.writeText( scpPath, 'open "' + dir + '/LibertyLaunchpadAdd.xpsm"\n' );
+
+   if ( ic.enabled )
+   {
+      // Icons that are still on the workspace stay "ours" even if they were
+      // taken off the launchpad, so they are never renamed into a clash.
+      let keep = ids.slice();
+      for ( let id in ours )
+         if ( existing[id] && keep.indexOf( id ) < 0 )
+            keep.push( id );
+      cfg.lastIconIds = keep;
+      cfg.iconMap = newMap;
+      LL.lastAddedCount = add.length;
+      return add.length > 0 ? scpPath : "";
+   }
+   LL.lastAddedCount = 0;
+   return "";
+};
+
+// Only re-loads the saved icon file (used when PixInsight starts).
+LL.writeStartupFile = function ()
+{
+   let dir = LL.dataDir();
+   let path = dir + "/LibertyLaunchpadStartup.scp";
+   LL.writeText( path, 'open "' + dir + '/LibertyLaunchpad.xpsm"\n' );
+   return path;
+};
+
+// Windows: a desktop shortcut that starts PixInsight with the launchpad icons.
+LL.makeDesktopShortcut = function ()
+{
+   if ( !LL.isWindows() )
+      return false;
+   let startup = File.unixPathToWindows( LL.writeStartupFile() );
+   let exe = File.unixPathToWindows( LL.exePath() );
+   let ps = LL.dataDir() + "/make_shortcut.ps1";
+   LL.writeText( ps,
+      "$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop') + '\\PixInsight (Liberty Launchpad).lnk')\r\n" +
+      "$s.TargetPath = '" + exe.replace( /'/g, "''" ) + "'\r\n" +
+      "$s.Arguments = '\"-r=" + startup.replace( /'/g, "''" ) + "\"'\r\n" +
+      "$s.WorkingDirectory = '" + File.unixPathToWindows( File.extractDirectory( LL.exePath() ) ).replace( /'/g, "''" ) + "'\r\n" +
+      "$s.IconLocation = '" + exe.replace( /'/g, "''" ) + ",0'\r\n" +
+      "$s.Save()\r\n" );
+   let p = new ExternalProcess;
+   p.start( "powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", File.unixPathToWindows( ps )] );
+   p.waitForFinished( 30000 );
+   return p.exitCode == 0;
+};
+
+#endif // __LIBERTY_LAUNCHPAD_CORE_JSH

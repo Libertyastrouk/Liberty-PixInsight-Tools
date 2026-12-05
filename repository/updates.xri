@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xri version="1.0">
+   <description>
+      <p>Liberty PixInsight Tools - free and open source scripts for PixInsight.</p>
+   </description>
+   <platform os="all" arch="noarch" version="1.9.0:1.9.99">
+      <package fileName="LibertyLaunchpad-1.0.0.tar.gz" sha1="0be13771c825f246408f549b7957088074ed6387" type="script" releaseDate="20261205">
+         <title>
+            Liberty Launchpad 1.0.0
+         </title>
+         <remove>
+            src/scripts/Liberty/LibertyLaunchpad/
+         </remove>
+         <description>
+            <p>Liberty Launchpad 1.0.0: your favourite processes and scripts in your own groups, one click away.</p>
+            <p>After installing, open Script &gt; Liberty &gt; Launchpad Manager to choose your tools.
+               Script &gt; Liberty &gt; Liberty Launchpad opens them.</p>
+            <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
+         </description>
+      </package>
+   </platform>
+</xri>
