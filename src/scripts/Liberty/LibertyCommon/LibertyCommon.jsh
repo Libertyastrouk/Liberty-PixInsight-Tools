@@ -8,7 +8,7 @@
 
 var LC = {};
 
-LC.VERSION = "1.3.2";
+LC.VERSION = "1.4.0";
 LC.WEBSITE = "https://github.com/Libertyastrouk/Liberty-PixInsight-Tools";
 LC.BLUE = 0xff2f7dff;
 LC.RED = 0xffe8283a;
@@ -284,6 +284,19 @@ LC.str = function ( m, names )
    return null;
 };
 
+// Some capture programs cut long names short, leaving an unfinished bracket,
+// e.g. "ASI Camera (1) (ASCO". Drop the unfinished part.
+LC.tidyName = function ( name )
+{
+   if ( !name )
+      return name;
+   let t = String( name ).trim();
+   let open = t.lastIndexOf( "(" );
+   if ( open > 0 && t.indexOf( ")", open ) < 0 )
+      t = t.substring( 0, open ).trim();
+   return t.length ? t : null;
+};
+
 LC.formatDuration = function ( seconds )
 {
    let s = Math.round( seconds );
@@ -353,6 +366,31 @@ LC.sessionInfo = function ( entries )
    let subs = lights.filter( e => !isStack( e ) );
    // If single frames are there, count those; stacks would count the same light twice.
    let used = subs.length > 0 ? subs : lights;
+   if ( subs.length == 0 && used.length > 1 )
+   {
+      // The same stack is often saved in several folders: count it once.
+      let seen = {};
+      used = used.filter( e =>
+      {
+         let m = e.kw;
+         let key = [ LC.cleanFilter( LC.str( m, [ "FILTER", "FILTER1" ] ) ), LC.num( m, [ "STACKCNT", "NCOMBINE" ] ),
+                     LC.num( m, [ "EXPTIME", "EXPOSURE", "EXP_TIME" ] ), LC.num( m, [ "LIVETIME" ] ),
+                     LC.str( m, [ "DATE-OBS" ] ), LC.str( m, [ "OBJECT", "OBJNAME" ] ) ].join( "|" );
+         if ( seen[key] ) return false;
+         seen[key] = true;
+         return true;
+      } );
+      // A combined picture (LRGB, SHO...) is made from the single-filter stacks:
+      // when those are here too, the combined one would count them twice.
+      let single = f => [ "Lum", "Red", "Green", "Blue", "Ha", "OIII", "SII", "No filter" ].indexOf( f ) >= 0;
+      let filt = e => LC.cleanFilter( LC.str( e.kw, [ "FILTER", "FILTER1" ] ) );
+      if ( used.some( e => single( filt( e ) ) ) )
+      {
+         let kept = used.filter( e => single( filt( e ) ) || !/^(L?RGB|[SHO]{2,3}|HOO|HaRGB|L?RGB.*|S?HO.*)$|[-+\/]/i.test( filt( e ) ) );
+         if ( kept.length )
+            used = kept;
+      }
+   }
 
    let info = { targets: [], filters: {}, filterOrder: [], nights: [], totalSeconds: 0, totalFrames: 0,
                 telescopes: [], cameras: [], focal: null, ratio: null, pixel: null, gain: null, temp: null,
@@ -379,8 +417,8 @@ LC.sessionInfo = function ( entries )
       info.totalFrames += frames;
       info.totalSeconds += total;
       addOnce( info.targets, LC.str( m, [ "OBJECT", "OBJNAME" ] ) );
-      addOnce( info.telescopes, LC.str( m, [ "TELESCOP" ] ) );
-      addOnce( info.cameras, LC.str( m, [ "INSTRUME", "CAMERA" ] ) );
+      addOnce( info.telescopes, LC.tidyName( LC.str( m, [ "TELESCOP" ] ) ) );
+      addOnce( info.cameras, LC.tidyName( LC.str( m, [ "INSTRUME", "CAMERA" ] ) ) );
       if ( info.focal == null ) info.focal = LC.num( m, [ "FOCALLEN", "FOCAL" ] );
       if ( info.ratio == null ) info.ratio = LC.num( m, [ "FOCRATIO" ] );
       if ( info.pixel == null ) info.pixel = LC.num( m, [ "XPIXSZ", "PIXSIZE1", "PIXSIZE" ] );
@@ -486,6 +524,18 @@ LC.sessionText = function ( info, extra )
 };
 
 // One short line for the Signature panel.
+// Filters written the way astronomers do: LRGB, SHO, HOO, "LRGB + Ha".
+LC.filterCode = function ( filters )
+{
+   let bb = { Lum: "L", Red: "R", Green: "G", Blue: "B" };
+   let rgb = filters.filter( f => f in bb ).map( f => bb[f] ).join( "" );
+   let nb = filters.filter( f => [ "Ha", "OIII", "SII" ].indexOf( f ) >= 0 );
+   let has = f => nb.indexOf( f ) >= 0;
+   let nbCode = nb.length == 3 ? "SHO" : ( has( "Ha" ) && has( "OIII" ) ) ? "HOO" : nb.join( "/" );
+   let other = filters.filter( f => !( f in bb ) && nb.indexOf( f ) < 0 );
+   return [ rgb, nbCode ].concat( other ).filter( x => x && x.length ).join( " + " );
+};
+
 LC.sessionLine = function ( info )
 {
    let parts = [];
@@ -493,7 +543,7 @@ LC.sessionLine = function ( info )
    if ( info.totalSeconds > 0 )
    {
       let f = info.filterOrder.filter( x => x != "No filter" );
-      parts.push( LC.formatDuration( info.totalSeconds ) + ( f.length ? " " + f.join( "" ).replace( /Lum|Red|Green|Blue/g, x => x[0] ) : "" ) );
+      parts.push( LC.formatDuration( info.totalSeconds ) + ( f.length ? " " + LC.filterCode( f ) : "" ) );
    }
    if ( info.telescopes.length ) parts.push( info.telescopes[0] );
    if ( info.cameras.length ) parts.push( info.cameras[0] );
@@ -521,7 +571,7 @@ LC.heading = function ( parent, title, subtitle )
    l.text = "<span style='font-size:14pt; font-weight:bold; color:#2f7dff'>LIBERTY</span>" +
             "<span style='font-size:14pt; font-weight:bold; color:#e8283a'> ★</span>" +
             "<span style='font-size:14pt;'> " + title + "</span>" +
-            ( subtitle ? "<br><span style='color:#8a8a8a'>" + subtitle + "</span>" : "" );
+            ( subtitle ? "<br><span style='font-size:10pt'>" + subtitle + "</span>" : "" );
    l.wordWrapping = true;
    return l;
 };

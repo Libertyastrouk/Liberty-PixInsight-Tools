@@ -34,6 +34,15 @@ def add_dir(tar, name):
     tar.addfile(info)
 
 
+def add_file(tar, name, path):
+    data = path.read_bytes()
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    info.mode = 0o644
+    info.mtime = 0
+    tar.addfile(info, io.BytesIO(data))
+
+
 def build_package():
     name = f'LibertyTools-{VERSION}.tar.gz'
     buf = io.BytesIO()
@@ -43,14 +52,16 @@ def build_package():
         for tool in TOOLS:
             add_dir(tar, f'src/scripts/Liberty/{tool}')
             for f in sorted((LIBERTY / tool).iterdir()):
+                if f.is_dir() and f.name == 'fonts':
+                    # Free fonts (SIL OFL) used by Liberty Signature, with their licences.
+                    add_dir(tar, f'src/scripts/Liberty/{tool}/fonts')
+                    for g in sorted(f.iterdir()):
+                        if g.suffix in ('.ttf', '.txt'):
+                            add_file(tar, f'src/scripts/Liberty/{tool}/fonts/{g.name}', g)
+                    continue
                 if f.suffix not in ('.js', '.jsh', '.xsgn', '.svg'):
                     continue
-                data = f.read_bytes()
-                info = tarfile.TarInfo(f'src/scripts/Liberty/{tool}/{f.name}')
-                info.size = len(data)
-                info.mode = 0o644
-                info.mtime = 0
-                tar.addfile(info, io.BytesIO(data))
+                add_file(tar, f'src/scripts/Liberty/{tool}/{f.name}', f)
     data = buf.getvalue()
     for old in list(REPO.glob('LibertyTools-*.tar.gz')) + list(REPO.glob('LibertyDocker-*.tar.gz')):
         if old.name != name:
@@ -86,7 +97,7 @@ def main():
                <li>Liberty Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
                <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
             </ul>
-            <p>New in 1.3.2: Recipes now follow the pictures a step makes (like the stars picture from StarXTerminator) and pictures that get renamed, so PixelMath steps such as stars+starless work on the next picture too.</p>
+            <p>New in 1.4.0: Signature has handwriting, calligraphy and old sign-writing fonts (13 free fonts, installed with "More fonts..."), ready-made looks, a colour for each line and a live preview. Recipes remember the steps you did (Remember Steps) so you can keep working and make a recipe later. Before and After lines up a cropped picture with the stack. Liberty Prep balances stretched pictures too. Session Report counts stacks once and writes SHO, HOO and LRGB. The Docker opens tools with one click.</p>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>

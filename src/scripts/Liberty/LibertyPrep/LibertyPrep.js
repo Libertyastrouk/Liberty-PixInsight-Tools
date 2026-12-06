@@ -94,7 +94,9 @@ function spColour( view )
 {
    let P = new BackgroundNeutralization;
    P.backgroundLow = 0.0;
-   P.backgroundHigh = 0.1;
+   // An unstretched stack has its background far below 0.1; a stretched
+   // picture (e.g. a smart telescope's JPEG) has it much higher.
+   P.backgroundHigh = LC.isLinear( view.image ) ? 0.1 : Math.min( 0.6, view.image.median() * 1.5 + 0.02 );
    P.mode = BackgroundNeutralization.RescaleAsNeeded;
    P.targetBackground = 0.001;
    return P.executeOn( view );
@@ -121,6 +123,7 @@ function spRun( view, o )
       target = w.mainView;
       log.push( "Working on a copy: " + target.id );
    }
+   spRun.target = target;   // so a failed run can still show the copy
    let colour = target.image.numberOfChannels >= 3;
    let linear = LC.isLinear( target.image );
    if ( o.crop )
@@ -241,7 +244,13 @@ class PrepDialog extends Dialog
       this.cursor = new Cursor( StdCursor.Wait );
       let r;
       try { r = spRun( v, this.s ); }
-      catch ( e ) { this.logBox.text = "Something went wrong: " + e; return; }
+      catch ( e )
+      {
+         this.logBox.text = "Something went wrong: " + e;
+         if ( spRun.target && spRun.target.window && !spRun.target.window.visible )
+            spRun.target.window.show();   // the copy, as far as it got
+         return;
+      }
       finally { this.cursor = new Cursor( StdCursor.Arrow ); }
       this.logBox.text = r.log.join( "\n" ) + "\n\nDone.";
       r.view.window.show();

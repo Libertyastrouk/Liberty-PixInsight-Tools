@@ -8,7 +8,7 @@
 
 var LL = {};
 
-LL.VERSION = "1.3.2";
+LL.VERSION = "1.4.0";
 LL.TITLE = "Liberty Docker";
 
 // Processes that are not useful on a docker.
@@ -224,8 +224,7 @@ LL.allScripts = function ()
    let files = [];
    try { files = File.searchDirectory( root + "/*.js", true ); } catch ( e ) {}
    // Recipes made with Liberty Recipes (one small script per recipe).
-   let recipes = ( LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyTools"
-                                  : File.homeDirectory + "/.LibertyTools" ) + "/Recipes";
+   let recipes = LL.recipesDir();
    try { if ( File.directoryExists( recipes ) ) files = files.concat( File.searchDirectory( recipes + "/*.js", false ) ); } catch ( e ) {}
    let list = [];
    let seen = {};
@@ -243,8 +242,10 @@ LL.allScripts = function ()
       let colon = spec.indexOf( ":" );
       if ( colon > 0 && spec.indexOf( ">" ) > colon )
       {
-         name = spec.substring( 0, colon ).trim();
          menu = spec.substring( colon + 1 ).split( "|" )[0].trim();
+         // The name in PixInsight's Script menu ("Before and After"), not the id ("LibertyBeforeAfter").
+         let parts = menu.split( ">" );
+         name = parts[parts.length - 1].trim() || spec.substring( 0, colon ).trim();
       }
       else
       {
@@ -282,6 +283,49 @@ LL.toolAvailable = function ( t )
    {
       return false;
    }
+};
+
+// Liberty Recipes keeps one small script per recipe. When a recipe is renamed or deleted
+// that script changes, so the docker is brought up to date: renamed recipes follow, and
+// deleted ones are taken off. 'renamed' maps an old script path to { path, name }.
+// Where Liberty Recipes keeps one small script per recipe.
+LL.recipesDir = function ()
+{
+   return ( LL.isWindows() ? File.homeDirectory + "/AppData/Local/LibertyTools"
+                           : File.homeDirectory + "/.LibertyTools" ) + "/Recipes";
+};
+
+LL.syncRecipes = function ( recipesDir, renamed )
+{
+   if ( !File.exists( LL.configPath() ) )
+      return;
+   let cfg = LL.loadConfig();
+   let norm = p => String( p ).replace( /\\/g, "/" ).toLowerCase();
+   let dir = norm( recipesDir );
+   let changed = false;
+   cfg.groups.forEach( g =>
+   {
+      g.tools = g.tools.filter( t =>
+      {
+         if ( t.kind != "script" || norm( t.id ).indexOf( dir ) != 0 )
+            return true;
+         let to = renamed ? renamed[t.id] : null;
+         if ( to )
+         {
+            t.id = to.path;
+            t.name = to.name;
+            changed = true;
+         }
+         if ( !File.exists( t.id ) )
+         {
+            changed = true;
+            return false;
+         }
+         return true;
+      } );
+   } );
+   if ( changed )
+      LL.saveConfig( cfg );
 };
 
 // ---------------------------------------------------------------- icons ----

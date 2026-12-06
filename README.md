@@ -5,8 +5,8 @@ Free and open-source tools for [PixInsight](https://pixinsight.com/) by Liberty 
 | Tool | What it does |
 |---|---|
 | **Docker Manager** | Your favourite processes, scripts and recipes in your own groups, one click away. |
-| **Signature** | Puts your name, logo and an info line (target, total exposure, telescope, camera, date) on a copy of your finished picture, and saves it at the right size for Facebook, Instagram, Astrobin or YouTube. |
-| **Recipes** | Records the steps you did on one picture and replays them on the next picture, or on every open picture, with one click. Recipes can go on the Docker as buttons. |
+| **Signature** | Puts your name, logo and an info line (target, total exposure, telescope, camera, date) on a copy of your finished picture, and saves it at the right size for Facebook, Instagram, Astrobin or YouTube. Choose from handwriting, calligraphy and old sign-writing fonts (13 free fonts come with it: press **More fonts...**), ready-made looks, any colour for each line, with a live preview. |
+| **Recipes** | Records the steps you did on one picture and replays them on the next picture, or on every open picture, with one click. Recipes can go on the Docker as buttons. **Remember Steps** (Script > Liberty > Remember Steps) saves what you have done so you can keep working and make the recipe later. |
 | **Before and After** | Makes a side-by-side, top-and-bottom or split comparison of your stack and your finished picture, with labels. A dark (unstretched) stack is brightened so it can be seen. |
 | **Liberty Prep** | One click to tidy a fresh stack from a smart telescope or any camera: crops the black edges, removes the gradient, balances the colour, takes out the green tint and gives a good starting stretch. Works on a copy, and every step can be undone. |
 | **Session Report** | Reads your stack or a folder of light frames and writes the target, total exposure, frames per filter, dates, telescope, camera and image scale, ready to paste into a post. |
@@ -50,3 +50,5 @@ PixInsight only loads modules signed by a Certified PixInsight Developer, so the
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+The fonts in `src/scripts/Liberty/LibertySignature/fonts` are by their own authors and come from [Google Fonts](https://fonts.google.com). They are under the SIL Open Font Licence 1.1; each family's licence is beside it in that folder.

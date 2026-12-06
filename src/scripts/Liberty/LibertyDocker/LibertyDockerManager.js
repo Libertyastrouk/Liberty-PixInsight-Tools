@@ -73,8 +73,12 @@ class ManagerDialog extends Dialog
    this.cfg = JSON.parse( JSON.stringify( cfg ) );
    this.windowTitle = "Liberty Docker Manager";
 
-   console.writeln( "<end><cbr>Liberty Docker: looking for processes and scripts..." );
    this.available = LL.allProcesses().concat( LL.allScripts() );
+   // Scripts on the docker show the name from PixInsight's Script menu
+   // (earlier versions saved the id, like 'LibertyBeforeAfter').
+   let scriptNames = {};
+   this.available.forEach( t => { if ( t.kind == "script" ) scriptNames[t.id] = t.name; } );
+   this.cfg.groups.forEach( g => g.tools.forEach( t => { if ( t.kind == "script" && scriptNames[t.id] ) t.name = scriptNames[t.id]; } ) );
 
    // ---- left: everything installed
    this.search = new Edit( this );
@@ -460,8 +464,10 @@ class ManagerDialog extends Dialog
    }
 }
 
-function main()
+function managerMain()
 {
+   // Drop recipes that were deleted in Liberty Recipes.
+   try { LL.syncRecipes( LL.recipesDir() ); } catch ( e ) {}
    let cfg = LL.loadConfig();
    let dlg = new ManagerDialog( cfg );
    if ( !dlg.execute() )
@@ -474,6 +480,13 @@ function main()
       LL.sendToPixInsight( scp );
    console.writeln( "<end><cbr>Liberty Docker: saved " + newCfg.groups.length + " group(s)" +
                     ( scp.length > 0 ? ", adding " + LL.lastAddedCount + " icon(s) to the workspace." : "." ) );
+}
+
+// PixInsight's console covers the pictures: keep it put away, as the other Liberty tools do.
+function main()
+{
+   try { console.hide(); } catch ( e ) {}
+   try { managerMain(); } finally { try { console.hide(); } catch ( e ) {} }
 }
 
 if ( typeof LL_NO_MAIN === "undefined" )

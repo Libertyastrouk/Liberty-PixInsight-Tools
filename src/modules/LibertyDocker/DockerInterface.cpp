@@ -486,7 +486,7 @@ void DockerInterface::UpdateHeaders()
       name.ReplaceString( "<", "&lt;" );
       B.headers[gi]->SetText( "<span style='font-size:12pt; font-weight:bold; color:#2f7dff'>"
                               + String( folded ? L"\u25B8&nbsp;&nbsp;" : L"\u25BE&nbsp;&nbsp;" ) + name
-                              + String().Format( "</span><span style='font-size:10pt; color:#8a8a8a'>&nbsp;&nbsp;&nbsp;(%d)</span>", n ) );
+                              + String().Format( "</span><span style='font-size:10pt; color:#2f7dff'>&nbsp;&nbsp;&nbsp;(%d)</span>", n ) );
    }
 }
 
@@ -716,6 +716,22 @@ void DockerInterface::e_WatchTimer( Timer& )
    Trace( "e_WatchTimer end" );
 }
 
+// When a picture is the active window, Windows uses the first click on the Docker
+// only to make the Docker active, so a tool needed two clicks. Making the Docker
+// active as soon as the mouse comes over it lets one click run the tool.
+void DockerInterface::e_MouseEnter( Control& )
+{
+   try
+   {
+      if ( IsVisible() && IsEnabled() && !IsActiveWindow() )
+         ActivateWindow();
+   }
+   catch ( ... )
+   {
+      Trace( "e_MouseEnter: error caught" );
+   }
+}
+
 // ----------------------------------------------------------------------------
 
 DockerInterface::GUIData::GUIData( DockerInterface& w )
@@ -766,6 +782,7 @@ DockerInterface::GUIData::GUIData( DockerInterface& w )
    Global_Sizer.Add( OpenAtStart_CheckBox );
 
    w.SetSizer( Global_Sizer );
+   w.OnEnter( (Control::event_handler)&DockerInterface::e_MouseEnter, w );
 
    Watch_Timer.SetInterval( 2 );
    Watch_Timer.SetPeriodic( true );

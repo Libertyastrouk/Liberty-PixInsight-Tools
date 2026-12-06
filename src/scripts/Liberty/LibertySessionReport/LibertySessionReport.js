@@ -104,7 +104,6 @@ class SessionReportDialog extends Dialog
 
    let copyHelp = new Label( this );
    copyHelp.text = "To copy: click in the box, press Ctrl+A, then Ctrl+C.";
-   copyHelp.styleSheet = "QLabel { color: #8a8a8a; }";
 
    let saveTxt = LC.button( this, "Save as text file...", "Save the report as a .txt file", function () { self.saveText(); } );
    let useSig = LC.button( this, "Use on Signature", "The Liberty Signature tool will use this target, time and kit for its info line",
@@ -191,6 +190,7 @@ class SessionReportDialog extends Dialog
          return;
       let s = LC.loadSettings( "Signature", {} );
       s.infoText = LC.sessionLine( this.info );
+      s.infoFromReport = true;   // Signature keeps this line instead of reading the picture
       LC.saveSettings( "Signature", s );
       LC.message( "Liberty Signature will use this line:\n\n" + s.infoText, "Session Report" );
    }

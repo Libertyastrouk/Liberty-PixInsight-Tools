@@ -136,6 +136,7 @@ private:
    void e_OpenAtStartClick( Button& sender, bool checked );
    void e_WatchTimer( Timer& sender );
    void e_StartupTimer( Timer& sender );
+   void e_MouseEnter( Control& sender );
 
    friend struct GUIData;
 };

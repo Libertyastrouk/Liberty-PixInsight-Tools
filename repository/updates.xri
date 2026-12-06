@@ -4,9 +4,9 @@
       <p>Liberty PixInsight Tools - free and open source tools for PixInsight by Liberty Astro.</p>
    </description>
    <platform os="all" arch="noarch" version="1.9.0:1.9.99">
-      <package fileName="LibertyTools-1.3.2.tar.gz" sha1="7ef6a24d6d4302e65c10ffcd2d2c82f0bc505133" type="script" releaseDate="20261206">
+      <package fileName="LibertyTools-1.4.0.tar.gz" sha1="bc57b9b77f0f0927edeb38c19b5ad3caeddbbe18" type="script" releaseDate="20261206">
          <title>
-            Liberty Tools 1.3.2
+            Liberty Tools 1.4.0
          </title>
          <remove>
             src/scripts/Liberty/LibertyBeforeAfter/
@@ -20,7 +20,7 @@
             src/scripts/Liberty/LibertySeestarPrep/
          </remove>
          <description>
-            <p>Liberty Tools 1.3.2, all under Script &gt; Liberty:</p>
+            <p>Liberty Tools 1.4.0, all under Script &gt; Liberty:</p>
             <ul>
                <li>Docker Manager - your favourite processes, scripts and recipes in your own groups.</li>
                <li>Signature - your name, logo and session details on a finished picture, saved for the web.</li>
@@ -29,7 +29,7 @@
                <li>Liberty Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
                <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
             </ul>
-            <p>New in 1.3.2: Recipes now follow the pictures a step makes (like the stars picture from StarXTerminator) and pictures that get renamed, so PixelMath steps such as stars+starless work on the next picture too.</p>
+            <p>New in 1.4.0: Signature has handwriting, calligraphy and old sign-writing fonts (13 free fonts, installed with "More fonts..."), ready-made looks, a colour for each line and a live preview. Recipes remember the steps you did (Remember Steps) so you can keep working and make a recipe later. Before and After lines up a cropped picture with the stack. Liberty Prep balances stretched pictures too. Session Report counts stacks once and writes SHO, HOO and LRGB. The Docker opens tools with one click.</p>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>
