@@ -8,7 +8,7 @@
 
 var LC = {};
 
-LC.VERSION = "1.3.1";
+LC.VERSION = "1.3.2";
 LC.WEBSITE = "https://github.com/Libertyastrouk/Liberty-PixInsight-Tools";
 LC.BLUE = 0xff2f7dff;
 LC.RED = 0xffe8283a;

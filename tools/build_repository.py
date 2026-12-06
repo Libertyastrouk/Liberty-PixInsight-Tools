@@ -86,6 +86,7 @@ def main():
                <li>Liberty Prep - crop black edges, remove the gradient, fix the colour and stretch in one click.</li>
                <li>Session Report - total exposure, frames per filter and dates, ready to paste into a post.</li>
             </ul>
+            <p>New in 1.3.2: Recipes now follow the pictures a step makes (like the stars picture from StarXTerminator) and pictures that get renamed, so PixelMath steps such as stars+starless work on the next picture too.</p>
             <p>Free and open source (MIT licence). https://github.com/Libertyastrouk/Liberty-PixInsight-Tools</p>
          </description>
       </package>

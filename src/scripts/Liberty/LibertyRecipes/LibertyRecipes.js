@@ -90,25 +90,118 @@ RC.stepsOf = function ( view )
    return steps;
 };
 
-RC.instance = function ( step )
+RC.instance = function ( source )
 {
-   let f = new Function( step.source + "\nreturn P;" );
+   let f = new Function( source + "\nreturn P;" );
    return f();
 };
 
+// Ids of all open pictures.
+RC.openIds = function ()
+{
+   return LC.openViews().map( v => v.id );
+};
+
+// A picture name with the main picture's name taken out and any number on the end dropped,
+// so 'stars', 'stars1' and 'stars2' (PixInsight adds a number when a name is in use)
+// are seen as the same picture, and so are 'Image1_stars', 'Image4_stars' and 'stars'
+// (StarXTerminator calls its stars picture '<picture>_stars').
+RC.baseName = function ( id, mainId )
+{
+   let b = id;
+   if ( mainId && mainId.length )
+      b = b.split( mainId ).join( "" );
+   return b.replace( /\d+$/, "" ).replace( /^_+|_+$/g, "" );
+};
+
+// Changes picture names, but only inside the quoted text of a step
+// (PixelMath expressions, image names), never the setting names themselves.
+RC.renameInSource = function ( source, fn )
+{
+   return source.replace( /"(?:[^"\\]|\\.)*"/g, q =>
+      q.replace( /[A-Za-z_][A-Za-z0-9_]*/g, t => fn( t ) ) );
+};
+
 // Replays a recipe on a picture. Returns a list of messages.
+// Pictures a step makes (for example the stars image from StarXTerminator) get a different
+// name each time: PixInsight calls it 'stars1' when 'stars' is already open. So every new
+// picture is noted, and later steps that name it (for example PixelMath 'stars+starless')
+// are pointed at the new one.
 RC.apply = function ( recipe, view )
 {
    let log = [];
+   let recordedId = recipe.sourceId || "";
+   let made = [];   // pictures made while replaying: { id, base }
+   let names = {};  // name in the recipe -> name now
    recipe.steps.forEach( ( s, i ) =>
    {
       if ( s.enabled === false )
          return;
+      let notes = [];
       try
       {
-         let P = RC.instance( s );
+         let mainId = view.id;
+         let open = RC.openIds();
+         let source = RC.renameInSource( s.source, t =>
+         {
+            let to = null;
+            if ( names.hasOwnProperty( t ) )
+               to = names[t];
+            else if ( recordedId.length && t == recordedId )
+               to = mainId;
+            else
+            {
+               // A picture made earlier in this replay with the same base name.
+               let b = RC.baseName( t, recordedId );
+               for ( let k = made.length - 1; k >= 0; --k )
+                  if ( b.length && made[k].base == b && open.indexOf( made[k].id ) >= 0 )
+                  {
+                     to = made[k].id;
+                     break;
+                  }
+               // Old recipes (no recorded picture name): 'Image1' means this picture.
+               if ( to === null && !recordedId.length && open.indexOf( t ) < 0 &&
+                    /\d+$/.test( t ) && RC.baseName( t ) == RC.baseName( mainId ) )
+                  to = mainId;
+            }
+            if ( to !== null && to != t )
+            {
+               names[t] = to;
+               if ( notes.indexOf( t ) < 0 )
+                  notes.push( t );
+               return to;
+            }
+            return t;
+         } );
+
+         let P = RC.instance( source );
+
+         // Renaming the picture: if that name is already taken by another picture,
+         // use a free one and remember it for later steps.
+         if ( s.id == "ImageIdentifier" && P.id && P.id != mainId && open.indexOf( P.id ) >= 0 )
+         {
+            let want = P.id, n = 1;
+            while ( open.indexOf( want + n ) >= 0 )
+               ++n;
+            P.id = want + n;
+            names[want] = P.id;
+            notes.push( want + " -> " + P.id + " (name in use)" );
+         }
+
          let ok = P.executeOn( view );
-         log.push( ( i + 1 ) + ". " + s.id + ( ok ? "" : "  (did not run)" ) );
+
+         // Note the pictures this step made.
+         RC.openIds().forEach( id =>
+         {
+            if ( open.indexOf( id ) < 0 )
+               made.push( { id: id, base: RC.baseName( id, view.id ) } );
+         } );
+         // The picture itself may have been renamed.
+         if ( view.id != mainId && recordedId.length )
+            names[recordedId] = view.id;
+
+         log.push( ( i + 1 ) + ". " + s.id + ( ok ? "" : "  (did not run)" ) +
+                   ( notes.length ? "   [" + notes.map( t => t.indexOf( "->" ) > 0 ? t : t + " -> " + names[t] ).join( ", " ) + "]" : "" ) );
       }
       catch ( e )
       {
@@ -244,7 +337,8 @@ class RecipesDialog extends Dialog
       let at = this.recipes.findIndex( r => r.name.toLowerCase() == name.toLowerCase() );
       if ( at >= 0 && !LC.ask( "A recipe called '" + name + "' already exists. Replace it?", "Recipes" ) )
          return;
-      let r = { name: name, steps: steps, made: ( new Date ).toISOString().substring( 0, 10 ) };
+      let src = this.source.selectedView();
+      let r = { name: name, sourceId: src ? src.id : "", steps: steps, made: ( new Date ).toISOString().substring( 0, 10 ) };
       if ( at >= 0 ) this.recipes[at] = r; else this.recipes.push( r );
       RC.save( this.recipes );
       this.fillList( name );
